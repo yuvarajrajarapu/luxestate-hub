@@ -8,6 +8,7 @@ const MAX_SITEMAP_URLS = 50_000;
 const STATIC_PATHS = [
   '/',
   '/properties',
+  '/services',
   '/land/plot',
   '/land/agricultural',
   '/land/farm-houses',

@@ -13,6 +13,10 @@ type EnquiryFields = {
 
 const emptyFields: EnquiryFields = { name: '', phone: '', email: '' };
 
+interface CustomerEnquirySectionProps {
+  compact?: boolean;
+}
+
 function createIdempotencyKey(): string {
   if (!globalThis.crypto?.randomUUID) {
     throw new Error('This browser cannot securely submit the enquiry. Please update your browser.');
@@ -20,7 +24,7 @@ function createIdempotencyKey(): string {
   return globalThis.crypto.randomUUID();
 }
 
-const CustomerEnquirySection = () => {
+const CustomerEnquirySection = ({ compact = false }: CustomerEnquirySectionProps) => {
   const [fields, setFields] = useState(emptyFields);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
@@ -91,7 +95,10 @@ const CustomerEnquirySection = () => {
   };
 
   return (
-    <section className="bg-slate-50 py-14 md:py-18" aria-labelledby="callback-enquiry-heading">
+    <section
+      className={`${compact ? 'py-8 md:py-10' : 'py-14 md:py-18'} bg-slate-50`}
+      aria-labelledby="callback-enquiry-heading"
+    >
       <div className="container mx-auto px-4">
         <div className="mx-auto grid max-w-5xl gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-[0.9fr_1.1fr] md:gap-12 md:p-10">
           <div className="flex flex-col justify-center">

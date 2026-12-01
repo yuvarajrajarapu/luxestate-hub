@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, User, ChevronDown, Home, Building2, MapPin, Store, Users } from 'lucide-react';
+import { Menu, X, User, ChevronDown, Home, Building2, MapPin, Store, Users, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -312,6 +312,17 @@ const Header = () => {
                 </NavigationMenuItem>
               </NavigationMenuList>
             </NavigationMenu>
+
+            <Link
+              to="/services"
+              className={`text-sm transition-colors ${
+                location.pathname === '/services'
+                  ? 'font-medium text-gray-900'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Our Services
+            </Link>
           </nav>
 
           {/* Right side - Auth */}
@@ -402,6 +413,19 @@ const Header = () => {
                   </div>
                 );
               })}
+
+              <Link
+                to="/services"
+                onClick={() => setIsMenuOpen(false)}
+                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                  location.pathname === '/services'
+                    ? 'text-gray-900'
+                    : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Briefcase className="h-5 w-5 text-gray-600" />
+                <span>Our Services</span>
+              </Link>
               
               <div className="border-t border-gray-200 my-3"></div>
               

@@ -12,6 +12,7 @@ import AdminRoute from "./components/admin/AdminRoute";
 
 // Route-based code splitting with lazy loading
 const Properties = lazy(() => import("./pages/Properties"));
+const Services = lazy(() => import("./pages/Services"));
 const PropertyDetail = lazy(() => import("./pages/PropertyDetail"));
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
@@ -60,6 +61,7 @@ export const AppContent = () => {
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/properties" element={<Properties />} />
+                <Route path="/services" element={<Services />} />
                 <Route path="/property/:propertyCode" element={<PropertyDetail />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
