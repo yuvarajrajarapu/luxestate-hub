@@ -51,6 +51,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { getOptimizedUrl } from '@/lib/cloudinary';
+import { formatPropertyPrice } from '@/lib/formatPrice';
 
 const AdminDashboard: React.FC = () => {
   const [properties, setProperties] = useState<Property[]>([]);
@@ -367,12 +368,7 @@ const AdminDashboard: React.FC = () => {
                       </td>
                       <td className="py-4 px-4">
                         <p className="font-semibold text-slate-900">
-                          ₹{property.price.toLocaleString('en-IN')}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {property.priceUnit === 'per-month' && '/month'}
-                          {property.priceUnit === 'per-year' && '/year'}
-                          {property.priceUnit === 'per-sqft' && '/sq.ft'}
+                          {formatPropertyPrice(property.price, property.priceUnit)}
                         </p>
                       </td>
                       <td className="py-4 px-4">

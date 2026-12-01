@@ -307,7 +307,7 @@ export const PropertyDetailsDisplay: React.FC<PropertyDetailsDisplayProps> = ({
         <div className="mb-6 text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
           <p className="text-sm text-blue-600 mb-1">Price</p>
           <p className="text-3xl font-bold text-blue-900">
-            {formatPropertyPrice(property.price)}
+            {formatPropertyPrice(property.price, property.priceUnit)}
           </p>
           {property.pricePerSqft && (
             <p className="text-sm text-blue-600 mt-1">₹{property.pricePerSqft}/sqft</p>

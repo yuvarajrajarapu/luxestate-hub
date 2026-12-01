@@ -247,14 +247,14 @@ const PropertyDetail = () => {
     if (!shareCode) return;
 
     const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(
-      `${property.title} - ${formatPropertyPrice(property.price)}\n📍 ${property.location}\n\n${propertyUrl}`
+      `${property.title} - ${formatPropertyPrice(property.price, property.priceUnit)}\n📍 ${property.location}\n\n${propertyUrl}`
     )}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: property.title,
-          text: `${property.title} - ${formatPropertyPrice(property.price)} | ${property.location}`,
+          text: `${property.title} - ${formatPropertyPrice(property.price, property.priceUnit)} | ${property.location}`,
           url: propertyUrl,
         });
         return;
@@ -264,13 +264,6 @@ const PropertyDetail = () => {
     }
 
     window.open(whatsappShareUrl, '_blank');
-  };
-
-  const formatDisplayPrice = (price: number, priceUnit: string) => {
-    const basePrice = formatPropertyPrice(price);
-    if (priceUnit === 'per-month') return `${basePrice}/mo`;
-    if (priceUnit === 'per-year') return `${basePrice}/yr`;
-    return basePrice;
   };
 
   const nextImage = () => {
@@ -496,7 +489,7 @@ const PropertyDetail = () => {
                 <div className="flex flex-wrap items-center gap-4">
                   <div>
                     <p className="text-3xl font-bold text-foreground">
-                      {formatDisplayPrice(property.price, property.priceUnit)}
+                      {formatPropertyPrice(property.price, property.priceUnit)}
                     </p>
                     {property.pricePerSqft && (
                       <p className="text-sm text-muted-foreground">

@@ -146,7 +146,7 @@ const PropertyCard = ({ property }: PropertyCardProps) => {
 
           {/* Price */}
           <p className="text-lg font-bold text-gray-900">
-            {formatPropertyPrice(property.price)}
+            {formatPropertyPrice(property.price, property.priceUnit)}
           </p>
 
           {/* Area */}

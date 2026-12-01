@@ -1,3 +1,5 @@
+import type { PriceUnit } from '../../src/types/property.js';
+
 const SITE_NAME = 'UMY Infra';
 const SITE_URL = 'https://www.umyinfra.in';
 const SITE_LOCALE = 'en_IN';
@@ -21,6 +23,29 @@ const AREA_UNIT_LABELS: Record<string, string> = {
   guntas: 'Guntas',
   ankanam: 'Ankanam',
   hectares: 'Hectares',
+};
+const PRICE_UNIT_SUFFIXES: Record<PriceUnit, string> = {
+  total: '',
+  'per-month': '/month',
+  'per-year': '/year',
+  'per-day': '/day',
+  'per-sqft': '/sq.ft',
+  'per-sqyd': '/sq.yd',
+  'per-sqm': '/sq.m',
+  'per-acre': '/acre',
+  'per-hectare': '/hectare',
+  'per-cent': '/cent',
+  'per-gunta': '/gunta',
+  'per-ankanam': '/ankanam',
+  'per-sqft-per-month': '/sq.ft/month',
+  'per-sqft-per-year': '/sq.ft/year',
+  'per-sqyd-per-month': '/sq.yd/month',
+  'per-sqyd-per-year': '/sq.yd/year',
+  'per-sqm-per-month': '/sq.m/month',
+  'per-sqm-per-year': '/sq.m/year',
+  'per-person-per-month': '/person/month',
+  'per-bed-per-month': '/bed/month',
+  'per-room-per-month': '/room/month',
 };
 
 type FirestoreValue = {
@@ -51,7 +76,7 @@ export interface PropertyRecord {
   area?: number;
   areaUnit?: string;
   price?: number;
-  priceUnit?: 'total' | 'per-month' | 'per-year' | 'per-sqft';
+  priceUnit?: PriceUnit;
   images?: Array<{ url?: string } | string>;
   isVerified?: boolean;
   isFeatured?: boolean;
@@ -172,11 +197,7 @@ function formatIndianPrice(price?: number, priceUnit?: PropertyRecord['priceUnit
     formatted = `₹${price.toLocaleString('en-IN')}`;
   }
 
-  if (priceUnit === 'per-month') return `${formatted}/mo`;
-  if (priceUnit === 'per-year') return `${formatted}/yr`;
-  if (priceUnit === 'per-sqft') return `${formatted}/sq ft`;
-
-  return formatted;
+  return `${formatted}${priceUnit ? PRICE_UNIT_SUFFIXES[priceUnit] ?? '' : ''}`;
 }
 
 function formatArea(area?: number, areaUnit?: string): string {
@@ -291,7 +312,7 @@ function parsePropertyDocument(id: string, fields: Record<string, FirestoreValue
     area: readNumberField(fields, 'area') || readNumberField(fields, 'plotSize'),
     areaUnit: readStringField(fields, 'areaUnit'),
     price: readNumberField(fields, 'price'),
-    priceUnit: readStringField(fields, 'priceUnit') as PropertyRecord['priceUnit'],
+    priceUnit: readStringField(fields, 'priceUnit') as PriceUnit,
     images: (fields.images?.arrayValue?.values ?? []).map((image) => {
       if (image.stringValue) return image.stringValue;
       return { url: image.mapValue?.fields?.url?.stringValue || '' };

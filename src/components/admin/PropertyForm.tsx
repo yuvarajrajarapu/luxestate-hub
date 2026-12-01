@@ -38,6 +38,8 @@ import { toast } from 'sonner';
 import MediaUploader from './MediaUploader';
 import { reservePropertyCode, normalizePropertyCode } from '@/lib/propertyCode';
 import { getAreaUnitOptions, getDefaultAreaUnit } from '@/lib/area-units';
+import { getDefaultPriceUnit, getPriceUnitOptions } from '@/lib/price-units';
+import { shouldShowField } from '@/lib/field-visibility';
 
 interface PropertyFormProps {
   propertyId?: string;
@@ -62,7 +64,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
     landType: undefined as LandType | undefined,
     listingType: 'sale' as ListingType,
     price: '',
-    priceUnit: 'total' as Property['priceUnit'],
+    priceUnit: getDefaultPriceUnit(),
     pricePerSqft: '',
     location: '',
     city: '',
@@ -143,7 +145,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
           landType: data.landType || undefined,
           listingType: data.listingType,
           price: data.price.toString(),
-          priceUnit: data.priceUnit,
+          priceUnit: data.priceUnit || getDefaultPriceUnit(data.category),
           pricePerSqft: data.pricePerSqft?.toString() || '',
           location: data.location,
           city: data.city,
@@ -223,6 +225,9 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
           areaUnit: prev.area
             ? prev.areaUnit
             : getDefaultAreaUnit(value as PropertyCategory),
+          priceUnit: prev.price
+            ? prev.priceUnit
+            : getDefaultPriceUnit(value as PropertyCategory),
           developmentPurpose: '',
           landZoning: '',
           roadWidthFeet: '',
@@ -555,29 +560,39 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                   onValueChange={(value) => handleSelectChange('priceUnit', value)}
                 >
                   <SelectTrigger className="mt-1.5">
-                    <SelectValue />
+                    <SelectValue placeholder="Choose a price unit" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="total">Total</SelectItem>
-                    <SelectItem value="per-month">Per Month</SelectItem>
-                    <SelectItem value="per-year">Per Year</SelectItem>
-                    <SelectItem value="per-sqft">Per Sq.ft</SelectItem>
+                    {getPriceUnitOptions(formData.category, formData.priceUnit).map((unit) => (
+                      <SelectItem key={unit.value} value={unit.value}>
+                        {unit.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500 mt-1">
+                  Choose how the listed amount is quoted.
+                </p>
               </div>
 
-              <div>
-                <Label htmlFor="pricePerSqft">Price per Sq.ft (₹)</Label>
-                <Input
-                  id="pricePerSqft"
-                  name="pricePerSqft"
-                  type="number"
-                  value={formData.pricePerSqft}
-                  onChange={handleInputChange}
-                  placeholder="Optional"
-                  className="mt-1.5"
-                />
-              </div>
+              {formData.category &&
+                shouldShowField(formData.category, 'pricePerSqft') && (
+                  <div>
+                    <Label htmlFor="pricePerSqft">Additional Price per Sq.ft (₹)</Label>
+                    <Input
+                      id="pricePerSqft"
+                      name="pricePerSqft"
+                      type="number"
+                      value={formData.pricePerSqft}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Optional comparison rate; the selected Price Unit above controls the main price.
+                    </p>
+                  </div>
+                )}
             </div>
           </motion.div>
 

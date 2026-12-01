@@ -38,6 +38,29 @@ export type AreaUnit =
   | 'ankanam'
   | 'hectares';
 
+export type PriceUnit =
+  | 'total'
+  | 'per-month'
+  | 'per-year'
+  | 'per-day'
+  | 'per-sqft'
+  | 'per-sqyd'
+  | 'per-sqm'
+  | 'per-acre'
+  | 'per-hectare'
+  | 'per-cent'
+  | 'per-gunta'
+  | 'per-ankanam'
+  | 'per-sqft-per-month'
+  | 'per-sqft-per-year'
+  | 'per-sqyd-per-month'
+  | 'per-sqyd-per-year'
+  | 'per-sqm-per-month'
+  | 'per-sqm-per-year'
+  | 'per-person-per-month'
+  | 'per-bed-per-month'
+  | 'per-room-per-month';
+
 export type FurnishingStatus = 'fully-furnished' | 'semi-furnished' | 'unfurnished';
 
 export type PossessionStatus = 'ready-to-move' | 'under-construction' | 'new-launch' | 'resale';
@@ -63,7 +86,7 @@ export interface Property {
   landType?: LandType;
   listingType: ListingType;
   price: number;
-  priceUnit: 'total' | 'per-month' | 'per-year' | 'per-sqft';
+  priceUnit: PriceUnit;
   pricePerSqft?: number;
   
   // Location
