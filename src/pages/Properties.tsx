@@ -26,6 +26,38 @@ import PageSeo from '@/components/seo/PageSeo';
 // import { MetadataHead } from '@/hooks/useMetadata';
 // import { generateListingPageMetadata, generatePageMetadata } from '@/lib/metadata';
 
+const CATEGORY_LABELS: Record<string, string> = {
+  buy: 'Properties for Sale',
+  rent: 'Properties for Rent',
+  lease: 'Properties for Lease',
+  sale: 'Properties for Sale',
+  land: 'Land Listings',
+  commercial: 'Commercial Properties',
+  pg: 'PG and Hostel Listings',
+  'flat-for-sale': 'Flats for Sale',
+  'house-for-sale': 'Houses for Sale',
+  'flat-for-rent': 'Flats for Rent',
+  'house-for-rent': 'Houses for Rent',
+  'land-for-sale': 'Land for Sale',
+  'development-land-for-sale': 'Development Land for Sale',
+  'venture-for-marketing': 'Properties for Venture Marketing',
+  'office-for-rent-lease': 'Offices for Rent or Lease',
+  'commercial-space-for-rent-lease': 'Commercial Spaces for Rent or Lease',
+  'pg-hostel-boys': 'Boys PG and Hostels',
+  'pg-hostel-girls': 'Girls PG and Hostels',
+  'pg-boys': 'Boys PG Accommodations',
+  'pg-girls': 'Girls PG Accommodations',
+};
+
+const MAIN_CATEGORY_FILTERS = new Set(['buy', 'rent', 'land', 'commercial', 'pg']);
+
+const getCategoryLabel = (category: string) =>
+  CATEGORY_LABELS[category] ||
+  category
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
 const Properties = () => {
   const [searchParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
@@ -46,8 +78,12 @@ const Properties = () => {
   // Fetch properties from Firestore
   const { properties, loading, error } = useProperties();
   const categorySlugParam = searchParams.get('categorySlug');
-  const isDevelopmentLandListing = categorySlugParam === 'development-land-for-sale';
-  const isVentureMarketingListing = categorySlugParam === 'venture-for-marketing';
+  const categoryParam = searchParams.get('category');
+  const typeParam = searchParams.get('type');
+  const categoryValue = categorySlugParam || categoryParam;
+  const isDevelopmentLandListing = categoryValue === 'development-land-for-sale';
+  const isVentureMarketingListing = categoryValue === 'venture-for-marketing';
+  const hasListingFilters = Boolean(categorySlugParam || categoryParam || typeParam);
 
   const handleClearFilters = () => {
     setFilters({
@@ -75,13 +111,13 @@ const Properties = () => {
     }
     
     // Filter by URL params - legacy category filtering (for backward compatibility)
-    const categoryParam = searchParams.get('category');
     if (categoryParam && !categorySlugParam) {
-      result = result.filter((p) => p.categorySlug === categoryParam);
+      result = MAIN_CATEGORY_FILTERS.has(categoryParam)
+        ? result.filter((p) => p.mainCategory === categoryParam)
+        : result.filter((p) => p.categorySlug === categoryParam);
     }
     
     // Filter by URL params - type filtering
-    const typeParam = searchParams.get('type');
     if (typeParam) {
       result = result.filter((p) => p.listingType === typeParam);
     }
@@ -105,7 +141,33 @@ const Properties = () => {
     }
 
     return result;
-  }, [properties, filters, sortBy, activeTab, searchParams]);
+  }, [properties, filters, sortBy, activeTab, categoryParam, categorySlugParam, typeParam]);
+
+  const isEmptyFilteredPage =
+    hasListingFilters && !loading && !error && filteredProperties.length === 0;
+  const listingLabel = categoryValue
+    ? getCategoryLabel(categoryValue)
+    : typeParam
+      ? getCategoryLabel(typeParam)
+      : '';
+  const canonicalParams = new URLSearchParams();
+  if (categorySlugParam) {
+    canonicalParams.set('category', categorySlugParam);
+  } else if (categoryParam) {
+    canonicalParams.set('category', categoryParam);
+  } else if (isEmptyFilteredPage && typeParam) {
+    canonicalParams.set('type', typeParam);
+  } else if (typeParam === 'sale') {
+    canonicalParams.set('category', 'buy');
+  } else if (typeParam === 'rent') {
+    canonicalParams.set('category', 'rent');
+  }
+  if (typeParam && (categorySlugParam || categoryParam)) {
+    canonicalParams.set('type', typeParam);
+  }
+  const listingPagePath = canonicalParams.size
+    ? `/properties?${canonicalParams.toString()}`
+    : '/properties';
 
   const tabs = [
     { id: 'all', label: 'All Properties' },
@@ -114,27 +176,28 @@ const Properties = () => {
     { id: 'lease', label: 'For Lease' },
   ] as const;
 
-  // Generate metadata based on search params
-  const category = searchParams.get('category') || 'all';
-  const type = searchParams.get('type') || undefined;
-  // const metadata = category !== 'all' 
-  //   ? generateListingPageMetadata(category, type)
-  //   : generatePageMetadata('Properties', 'Browse our extensive collection of premium properties', '/properties');
+  const pageTitle = isDevelopmentLandListing
+    ? 'Development Land for Sale in India | UMY Infra'
+    : isVentureMarketingListing
+      ? 'Venture for Marketing in India | UMY Infra'
+      : listingLabel
+        ? `${listingLabel} in India | UMY Infra`
+        : 'Properties for Sale, Rent & Lease in India | UMY Infra';
+  const pageDescription = isDevelopmentLandListing
+    ? 'Explore large land parcels for apartment, villa, commercial development and commercial plot subdivision projects across India.'
+    : isVentureMarketingListing
+      ? 'Browse whole ventures for marketing, including layout and non-layout properties, across India.'
+      : listingLabel
+        ? `Browse ${listingLabel.toLowerCase()} across India with UMY Infra. Explore current availability, pricing, locations and property details.`
+        : 'Browse homes, apartments, plots and commercial properties for sale, rent or lease across India with UMY Infra.';
 
   return (
     <div className="min-h-screen bg-background">
       <PageSeo
-        title={isDevelopmentLandListing
-          ? 'Development Land for Sale in India | UMY Infra'
-          : isVentureMarketingListing
-            ? 'Venture for Marketing in India | UMY Infra'
-            : 'Properties for Sale, Rent & Lease in India | UMY Infra'}
-        description={isDevelopmentLandListing
-          ? 'Explore large land parcels for apartment, villa, commercial development and commercial plot subdivision projects across India.'
-          : isVentureMarketingListing
-            ? 'Browse whole ventures for marketing, including layout and non-layout properties, across India.'
-            : 'Browse homes, apartments, plots and commercial properties for sale, rent or lease across India with UMY Infra.'}
-        path="/properties"
+        title={pageTitle}
+        description={pageDescription}
+        path={listingPagePath}
+        noindex={isEmptyFilteredPage}
       />
       <Header />
 
@@ -152,14 +215,16 @@ const Properties = () => {
                 ? 'Development Land for Sale'
                 : isVentureMarketingListing
                   ? 'Venture for Marketing'
-                  : 'Property Listings'}
+                  : listingLabel || 'Property Listings'}
             </h1>
             <p className="text-muted-foreground">
               {isDevelopmentLandListing
                 ? 'Large land parcels for residential, commercial and commercial plot projects'
                 : isVentureMarketingListing
                   ? 'Explore complete ventures offered as a layout or non-layout property'
-                  : 'Find your dream property from our curated collection'}
+                  : listingLabel
+                    ? `Explore current ${listingLabel.toLowerCase()} available across India`
+                    : 'Find your dream property from our curated collection'}
             </p>
           </motion.div>
 

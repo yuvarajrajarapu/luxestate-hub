@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import GoogleOneTap from '@/components/auth/GoogleOneTap';
+import PageSeo from '@/components/seo/PageSeo';
 
 const PropertyCard = lazy(() => import('@/components/property/PropertyCard'));
 
@@ -17,6 +18,11 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo
+        title="UMY Infra | Property for Sale, Rent & Lease in Kakinada"
+        description="Find homes, plots, agricultural land and commercial properties for sale, rent or lease in Kakinada and across India with UMY Infra."
+        path="/"
+      />
       <GoogleOneTap />
       <Header />
 

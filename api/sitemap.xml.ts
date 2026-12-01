@@ -92,6 +92,21 @@ function getPropertyEntry(document: FirestoreDocument): SitemapEntry | null {
   };
 }
 
+function getCategoryUrls(document: FirestoreDocument): string[] {
+  const fields = document.fields;
+  if (!fields || fields.isSoldOut?.booleanValue === true) return [];
+
+  const categories = new Set(
+    [fields.categorySlug?.stringValue, fields.mainCategory?.stringValue].filter(
+      (category): category is string => Boolean(category)
+    )
+  );
+
+  return Array.from(categories, (category) =>
+    `${SITE_URL}/properties?category=${encodeURIComponent(category)}`
+  );
+}
+
 function generateSitemapXml(entries: SitemapEntry[]): string {
   const urls = entries
     .map(
@@ -119,6 +134,13 @@ export default async function handler(_request: Request) {
       if (entry && !existingUrls.has(entry.loc)) {
         entries.push(entry);
         existingUrls.add(entry.loc);
+      }
+
+      for (const categoryUrl of getCategoryUrls(document)) {
+        if (!existingUrls.has(categoryUrl)) {
+          entries.push({ loc: categoryUrl });
+          existingUrls.add(categoryUrl);
+        }
       }
     }
 

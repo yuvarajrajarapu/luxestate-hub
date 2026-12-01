@@ -6,15 +6,17 @@ interface PageSeoProps {
   title: string;
   description: string;
   path: string;
+  noindex?: boolean;
 }
 
-const PageSeo = ({ title, description, path }: PageSeoProps) => {
+const PageSeo = ({ title, description, path, noindex = false }: PageSeoProps) => {
   const canonicalUrl = new URL(path, SITE_URL).toString();
 
   return (
     <Helmet>
       <title>{title}</title>
       <meta name="description" content={description} />
+      <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow'} />
       <link rel="canonical" href={canonicalUrl} />
       <meta property="og:type" content="website" />
       <meta property="og:title" content={title} />
