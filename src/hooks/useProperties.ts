@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { QueryConstraint } from 'firebase/firestore';
 import type { Property, ListingType, MainCategory } from '@/types/property';
 
@@ -15,6 +15,9 @@ interface UsePropertiesReturn {
   properties: Property[];
   loading: boolean;
   error: string | null;
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMore: () => Promise<void>;
 }
 
 // Convert Firestore document to Property type
@@ -41,11 +44,25 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadMoreRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
     let subscriptionTimer: number | undefined;
+    let lastVisibleDoc: import('firebase/firestore').QueryDocumentSnapshot | undefined;
+    let canLoadMore = false;
+    let isLoadingMore = false;
+    const pageSize = Math.max(1, Math.floor(options.limit ?? 24));
+
+    setProperties([]);
+    setLoading(true);
+    setError(null);
+    setHasMore(false);
+    setLoadingMore(false);
+    loadMoreRef.current = async () => {};
 
     const subscribeToProperties = async () => {
       try {
@@ -56,6 +73,7 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
         if (!active) return;
 
         const constraints: QueryConstraint[] = [firestore.orderBy('createdAt', 'desc')];
+        const propertiesRef = firestore.collection(firebase.db, 'properties');
 
         if (options.mainCategory) {
           constraints.unshift(firestore.where('mainCategory', '==', options.mainCategory));
@@ -73,23 +91,25 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
           constraints.unshift(firestore.where('isFeatured', '==', true));
         }
 
-        if (options.limit) {
-          constraints.push(firestore.limit(options.limit));
-        }
-
-        const q = firestore.query(
-          firestore.collection(firebase.db, 'properties'),
-          ...constraints
-        );
+        const q = firestore.query(propertiesRef, ...constraints, firestore.limit(pageSize + 1));
 
         unsubscribe = firestore.onSnapshot(
           q,
           (snapshot) => {
             if (!active) return;
-            const propertiesData = snapshot.docs.map((doc) =>
+            const pageDocs = snapshot.docs.slice(0, pageSize);
+            lastVisibleDoc = pageDocs[pageDocs.length - 1];
+            canLoadMore = snapshot.docs.length > pageSize;
+            setHasMore(canLoadMore);
+
+            const propertiesData = pageDocs.map((doc) =>
               convertFirestoreDoc(doc, firestore.Timestamp)
             );
-            setProperties(propertiesData);
+            setProperties((current) => {
+              const firstPageIds = new Set(propertiesData.map((property) => property.id));
+              const remainingPages = current.filter((property) => !firstPageIds.has(property.id));
+              return [...propertiesData, ...remainingPages];
+            });
             setLoading(false);
             setError(null);
           },
@@ -98,8 +118,47 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
             console.error('Error fetching properties:', err);
             setError('Failed to load properties');
             setLoading(false);
+            setHasMore(false);
           }
         );
+
+        loadMoreRef.current = async () => {
+          if (!active || !canLoadMore || !lastVisibleDoc || isLoadingMore) return;
+
+          isLoadingMore = true;
+          setLoadingMore(true);
+          try {
+            const nextQuery = firestore.query(
+              propertiesRef,
+              ...constraints,
+              firestore.startAfter(lastVisibleDoc),
+              firestore.limit(pageSize + 1)
+            );
+            const snapshot = await firestore.getDocs(nextQuery);
+            if (!active) return;
+
+            const pageDocs = snapshot.docs.slice(0, pageSize);
+            lastVisibleDoc = pageDocs[pageDocs.length - 1] ?? lastVisibleDoc;
+            canLoadMore = snapshot.docs.length > pageSize;
+            setHasMore(canLoadMore);
+
+            const nextProperties = pageDocs.map((doc) =>
+              convertFirestoreDoc(doc, firestore.Timestamp)
+            );
+            setProperties((current) => {
+              const merged = new Map(current.map((property) => [property.id, property]));
+              nextProperties.forEach((property) => merged.set(property.id, property));
+              return Array.from(merged.values());
+            });
+          } catch (err) {
+            if (!active) return;
+            console.error('Error loading more properties:', err);
+            setError('Failed to load more properties');
+          } finally {
+            isLoadingMore = false;
+            if (active) setLoadingMore(false);
+          }
+        };
       } catch (err) {
         if (!active) return;
         console.error('Error initializing properties query:', err);
@@ -127,6 +186,7 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
     return () => {
       active = false;
       unsubscribe?.();
+      loadMoreRef.current = async () => {};
       window.removeEventListener('load', scheduleSubscription);
       if (subscriptionTimer !== undefined) window.clearTimeout(subscriptionTimer);
     };
@@ -139,7 +199,14 @@ export const useProperties = (options: UsePropertiesOptions = {}): UseProperties
     options.deferUntilLoad,
   ]);
 
-  return { properties, loading, error };
+  return {
+    properties,
+    loading,
+    error,
+    hasMore,
+    loadingMore,
+    loadMore: () => loadMoreRef.current(),
+  };
 };
 
 // Hook to fetch a single property by ID

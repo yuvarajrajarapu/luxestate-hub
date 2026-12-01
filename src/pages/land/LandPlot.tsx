@@ -5,10 +5,11 @@ import PropertyCard from '@/components/property/PropertyCard';
 import { useProperties } from '@/hooks/useProperties';
 import PageSeo from '@/components/seo/PageSeo';
 import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const LandPlot = () => {
   // Filter by mainCategory='land' and categorySlug='land-for-sale'
-  const { properties, loading, error } = useProperties({ 
+  const { properties, loading, error, hasMore, loadingMore, loadMore } = useProperties({
     mainCategory: 'land',
     categorySlug: 'land-for-sale'
   });
@@ -60,6 +61,18 @@ const LandPlot = () => {
                   <PropertyCard property={property} />
                 </motion.div>
               ))}
+            </div>
+          )}
+          {!loading && !error && hasMore && (
+            <div className="mt-8 flex justify-center">
+              <Button
+                variant="outline"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+              >
+                {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {loadingMore ? 'Loading properties...' : 'Load more properties'}
+              </Button>
             </div>
           )}
         </div>

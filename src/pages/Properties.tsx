@@ -51,6 +51,19 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const MAIN_CATEGORY_FILTERS = new Set(['buy', 'rent', 'land', 'commercial', 'pg']);
 
+const getMainCategoryFilter = (category: string | null) => {
+  switch (category) {
+    case 'buy':
+    case 'rent':
+    case 'land':
+    case 'commercial':
+    case 'pg':
+      return category;
+    default:
+      return undefined;
+  }
+};
+
 const getCategoryLabel = (category: string) =>
   CATEGORY_LABELS[category] ||
   category
@@ -60,6 +73,9 @@ const getCategoryLabel = (category: string) =>
 
 const Properties = () => {
   const [searchParams] = useSearchParams();
+  const categorySlugParam = searchParams.get('categorySlug');
+  const categoryParam = searchParams.get('category');
+  const typeParam = searchParams.get('type');
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('relevance');
@@ -75,11 +91,22 @@ const Properties = () => {
     furnishing: [] as string[],
   });
 
-  // Fetch properties from Firestore
-  const { properties, loading, error } = useProperties();
-  const categorySlugParam = searchParams.get('categorySlug');
-  const categoryParam = searchParams.get('category');
-  const typeParam = searchParams.get('type');
+  const mainCategoryFilter = getMainCategoryFilter(categoryParam);
+  const categorySlugFilter = categorySlugParam
+    || (categoryParam && !MAIN_CATEGORY_FILTERS.has(categoryParam) ? categoryParam : undefined);
+
+  // Fetch a bounded set of properties from Firestore.
+  const {
+    properties,
+    loading,
+    error,
+    hasMore,
+    loadingMore,
+    loadMore,
+  } = useProperties({
+    categorySlug: categorySlugFilter,
+    mainCategory: categorySlugParam ? undefined : mainCategoryFilter,
+  });
   const categoryValue = categorySlugParam || categoryParam;
   const isDevelopmentLandListing = categoryValue === 'development-land-for-sale';
   const isVentureMarketingListing = categoryValue === 'venture-for-marketing';
@@ -144,7 +171,7 @@ const Properties = () => {
   }, [properties, filters, sortBy, activeTab, categoryParam, categorySlugParam, typeParam]);
 
   const isEmptyFilteredPage =
-    hasListingFilters && !loading && !error && filteredProperties.length === 0;
+    hasListingFilters && !loading && !error && !hasMore && filteredProperties.length === 0;
   const listingLabel = categoryValue
     ? getCategoryLabel(categoryValue)
     : typeParam
@@ -271,7 +298,7 @@ const Properties = () => {
               </Sheet>
 
               <span className="text-sm text-muted-foreground">
-                <strong>{filteredProperties.length}</strong> Properties
+                <strong>{filteredProperties.length}</strong> Properties shown
               </span>
             </div>
 
@@ -351,6 +378,18 @@ const Properties = () => {
                   {filteredProperties.map((property, index) => (
                     <PropertyCard key={property.id} property={property} index={index} />
                   ))}
+                </div>
+              )}
+              {!loading && !error && hasMore && (
+                <div className="mt-8 flex justify-center">
+                  <Button
+                    variant="outline"
+                    onClick={() => void loadMore()}
+                    disabled={loadingMore}
+                  >
+                    {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {loadingMore ? 'Loading properties...' : 'Load more properties'}
+                  </Button>
                 </div>
               )}
             </div>

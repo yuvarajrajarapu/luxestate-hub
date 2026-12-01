@@ -58,9 +58,12 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.resource.data.userId == request.auth.uid;
       
-      // Users can update their own shortlist items (though typically not needed)
+      // Shortlist updates must preserve ownership and the existing schema.
       allow update: if isAuthenticated() && 
-        resource.data.userId == request.auth.uid;
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['propertyId', 'createdAt']);
       
       // Users can delete their own shortlist items
       allow delete: if isAuthenticated() && 

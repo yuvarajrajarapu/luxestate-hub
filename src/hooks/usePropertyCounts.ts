@@ -1,16 +1,21 @@
 import { useState, useEffect } from 'react';
-import type { PropertyCategory, LandType } from '@/types/property';
-
-interface CategoryCount {
-  category: PropertyCategory | 'land';
-  landType?: LandType;
-  count: number;
-}
+import { PROPERTY_CATEGORIES } from '@/types/property';
+import type { LandType, ListingType } from '@/types/property';
 
 interface UsePropertyCountsReturn {
   counts: Record<string, number>;
   loading: boolean;
 }
+
+interface CachedCounts {
+  expiresAt: number;
+  counts: Record<string, number>;
+}
+
+let cachedCounts: CachedCounts | undefined;
+const COUNTS_CACHE_DURATION_MS = 5 * 60 * 1000;
+const LAND_TYPES: LandType[] = ['plot', 'agricultural', 'farm-houses'];
+const LISTING_TYPES: ListingType[] = ['sale', 'rent', 'lease'];
 
 export const usePropertyCounts = (): UsePropertyCountsReturn => {
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -18,73 +23,89 @@ export const usePropertyCounts = (): UsePropertyCountsReturn => {
 
   useEffect(() => {
     let active = true;
-    let unsubscribe: (() => void) | undefined;
     let subscriptionTimer: number | undefined;
 
-    const subscribeToCounts = () => {
-      // Category counts are non-critical and query the full collection.
+    const fetchCounts = () => {
       subscriptionTimer = window.setTimeout(() => {
+        if (cachedCounts && cachedCounts.expiresAt > Date.now()) {
+          setCounts(cachedCounts.counts);
+          setLoading(false);
+          return;
+        }
+
         void Promise.all([
           import('firebase/firestore'),
           import('@/lib/firebase'),
-        ]).then(([firestore, firebase]) => {
+        ]).then(async ([firestore, firebase]) => {
           if (!active) return;
-          const q = firestore.query(firestore.collection(firebase.db, 'properties'));
 
-          unsubscribe = firestore.onSnapshot(
-            q,
-            (snapshot) => {
-              if (!active) return;
-              const countMap: Record<string, number> = {};
+          const propertiesRef = firestore.collection(firebase.db, 'properties');
+          const jobs = PROPERTY_CATEGORIES.map(({ categorySlug }) => ({
+            key: categorySlug,
+            constraints: [firestore.where('categorySlug', '==', categorySlug)],
+          }));
 
-              snapshot.docs.forEach((doc) => {
-                const data = doc.data();
-                const categorySlug = data.categorySlug as string;
-                const landType = data.landType as LandType | undefined;
-                const listingType = data.listingType as string | undefined;
+          LAND_TYPES.forEach((landType) => {
+            jobs.push({
+              key: landType,
+              constraints: [
+                firestore.where('categorySlug', '==', 'land-for-sale'),
+                firestore.where('landType', '==', landType),
+              ],
+            });
+          });
 
-                if (categorySlug) {
-                  countMap[categorySlug] = (countMap[categorySlug] || 0) + 1;
-                }
+          LISTING_TYPES.forEach((listingType) => {
+            jobs.push({
+              key: `farm-houses-${listingType}`,
+              constraints: [
+                firestore.where('categorySlug', '==', 'land-for-sale'),
+                firestore.where('landType', '==', 'farm-houses'),
+                firestore.where('listingType', '==', listingType),
+              ],
+            });
+          });
 
-                if (categorySlug === 'land-for-sale' && landType) {
-                  countMap[landType] = (countMap[landType] || 0) + 1;
+          const countMap: Record<string, number> = {};
+          for (let index = 0; index < jobs.length; index += 4) {
+            const results = await Promise.all(
+              jobs.slice(index, index + 4).map(async ({ key, constraints }) => {
+                const query = firestore.query(propertiesRef, ...constraints);
+                const snapshot = await firestore.getCountFromServer(query);
+                return [key, snapshot.data().count] as const;
+              })
+            );
 
-                  if (landType === 'farm-houses' && listingType) {
-                    const farmKey = `farm-houses-${listingType}`;
-                    countMap[farmKey] = (countMap[farmKey] || 0) + 1;
-                  }
-                }
-              });
+            if (!active) return;
+            results.forEach(([key, count]) => {
+              countMap[key] = count;
+            });
+          }
 
-              setCounts(countMap);
-              setLoading(false);
-            },
-            (err) => {
-              if (!active) return;
-              console.error('Error fetching property counts:', err);
-              setLoading(false);
-            }
-          );
+          cachedCounts = {
+            expiresAt: Date.now() + COUNTS_CACHE_DURATION_MS,
+            counts: countMap,
+          };
+          setCounts(countMap);
+          setLoading(false);
         }).catch((err) => {
           if (!active) return;
-          console.error('Error initializing property counts:', err);
+          console.error('Error fetching property counts:', err);
           setLoading(false);
         });
       }, 1500);
     };
 
     if (document.readyState === 'complete') {
-      subscribeToCounts();
+      fetchCounts();
     } else {
-      window.addEventListener('load', subscribeToCounts, { once: true });
+      window.addEventListener('load', fetchCounts, { once: true });
     }
 
     return () => {
       active = false;
-      window.removeEventListener('load', subscribeToCounts);
+      window.removeEventListener('load', fetchCounts);
       if (subscriptionTimer !== undefined) window.clearTimeout(subscriptionTimer);
-      unsubscribe?.();
     };
   }, []);
 
