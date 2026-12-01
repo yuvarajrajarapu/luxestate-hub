@@ -377,9 +377,11 @@ function buildSocialImage(imageUrl: string): {
 
 export async function fetchPropertyByCode(code: string): Promise<PropertyRecord | null> {
   const normalizedCode = normalizePropertyCode(code);
+  if (!normalizedCode || normalizedCode.length > 128) return null;
+
   const projectId = process.env.VITE_FIREBASE_PROJECT_ID ?? process.env.FIREBASE_PROJECT_ID ?? 'yuvainfraedge';
 
-  const runQueryUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`;
+  const runQueryUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:runQuery`;
 
   const runQueryBody = {
     structuredQuery: {
@@ -401,26 +403,31 @@ export async function fetchPropertyByCode(code: string): Promise<PropertyRecord 
     body: JSON.stringify(runQueryBody),
   });
 
-  if (queryResponse.ok) {
-    const results = (await queryResponse.json()) as Array<{ document?: { name?: string; fields?: Record<string, FirestoreValue> } }>;
-    const document = results?.[0]?.document;
-    if (document?.fields) {
-      const id = document.name?.split('/').pop() || normalizedCode;
-      return parsePropertyDocument(id, document.fields);
-    }
+  if (!queryResponse.ok) {
+    throw new Error(`Firestore property query failed with status ${queryResponse.status}`);
+  }
+
+  const results = (await queryResponse.json()) as Array<{ document?: { name?: string; fields?: Record<string, FirestoreValue> } }>;
+  const queryDocument = results?.[0]?.document;
+  if (queryDocument?.fields) {
+    const id = queryDocument.name?.split('/').pop() || normalizedCode;
+    return parsePropertyDocument(id, queryDocument.fields);
   }
 
   const docResponse = await fetch(
-    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/properties/${encodeURIComponent(normalizedCode)}`
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/properties/${encodeURIComponent(normalizedCode)}`
   );
 
-  if (!docResponse.ok) return null;
+  if (docResponse.status === 404) return null;
+  if (!docResponse.ok) {
+    throw new Error(`Firestore property lookup failed with status ${docResponse.status}`);
+  }
 
-  const document = (await docResponse.json()) as { name?: string; fields?: Record<string, FirestoreValue> };
-  if (!document.fields) return null;
+  const directDocument = (await docResponse.json()) as { name?: string; fields?: Record<string, FirestoreValue> };
+  if (!directDocument.fields) return null;
 
-  const id = document.name?.split('/').pop() || normalizedCode;
-  return parsePropertyDocument(id, document.fields);
+  const id = directDocument.name?.split('/').pop() || normalizedCode;
+  return parsePropertyDocument(id, directDocument.fields);
 }
 
 export function buildPropertyMetadata(property: PropertyRecord): PropertyMetadata {

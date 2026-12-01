@@ -87,7 +87,9 @@ export const getUserShortlistedPropertyIds = async (userId: string): Promise<str
 
   const querySnapshot = await getDocs(shortlistQuery);
   
-  return querySnapshot.docs.map(doc => doc.data().propertyId);
+  return querySnapshot.docs
+    .map((shortlistDoc) => shortlistDoc.data().propertyId)
+    .filter((propertyId): propertyId is string => typeof propertyId === 'string' && propertyId.length > 0);
 };
 
 /**
@@ -124,37 +126,29 @@ export const toggleShortlist = async (userId: string, propertyId: string): Promi
  * CRITICAL: Only returns properties for the specified user (data isolation)
  * @param userId - Firebase Auth UID
  */
-export const getUserShortlistedProperties = async (userId: string): Promise<Property[]> => {
+export const getUserShortlistedProperties = async (
+  userId: string,
+  shortlistedIds?: string[]
+): Promise<Property[]> => {
   if (!userId) {
     return [];
   }
 
-  try {
-    // Get property IDs
-    const propertyIds = await getUserShortlistedPropertyIds(userId);
-    
-    if (propertyIds.length === 0) {
-      return [];
-    }
+  const propertyIds = shortlistedIds ?? await getUserShortlistedPropertyIds(userId);
+  const properties: Property[] = [];
 
-    // Fetch property details
-    const propertyPromises = propertyIds.map(async (propertyId) => {
-      const propertyDoc = await getDoc(doc(db, PROPERTIES_COLLECTION, propertyId));
-      if (propertyDoc.exists()) {
-        return {
-          id: propertyDoc.id,
-          ...propertyDoc.data(),
-        } as Property;
-      }
-      return null;
-    });
+  for (let index = 0; index < propertyIds.length; index += 10) {
+    const batch = propertyIds.slice(index, index + 10);
+    const propertyDocs = await Promise.all(
+      batch.map((propertyId) => getDoc(doc(db, PROPERTIES_COLLECTION, propertyId)))
+    );
 
-    const properties = await Promise.all(propertyPromises);
-    
-    // Filter out null values (properties that don't exist)
-    return properties.filter((property): property is Property => property !== null);
-  } catch (error) {
-    console.error('Error fetching shortlisted properties:', error);
-    return [];
+    properties.push(
+      ...propertyDocs
+        .filter((propertyDoc) => propertyDoc.exists())
+        .map((propertyDoc) => ({ id: propertyDoc.id, ...propertyDoc.data() }) as Property)
+    );
   }
+
+  return properties;
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -18,7 +18,20 @@ import {
   XCircle,
   Star,
 } from 'lucide-react';
-import { collection, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  documentId,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  startAfter,
+  updateDoc,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Property, PROPERTY_CATEGORIES } from '@/types/property';
@@ -53,38 +66,74 @@ import { toast } from 'sonner';
 import { getOptimizedUrl } from '@/lib/cloudinary';
 import { formatPropertyPrice } from '@/lib/formatPrice';
 
+const PROPERTY_PAGE_SIZE = 50;
+
 const AdminDashboard: React.FC = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [propertyToDelete, setPropertyToDelete] = useState<string | null>(null);
   const { logout, userData } = useAuth();
   const navigate = useNavigate();
+  const lastVisibleDoc = useRef<QueryDocumentSnapshot | null>(null);
+  const loadingMoreRef = useRef(false);
 
   useEffect(() => {
-    fetchProperties();
+    void fetchProperties(true);
   }, []);
 
   useEffect(() => {
     filterProperties();
   }, [properties, searchQuery, categoryFilter]);
 
-  const fetchProperties = async () => {
+  const fetchProperties = async (reset = false) => {
+    let cursor: QueryDocumentSnapshot | null = null;
+    if (reset) {
+      setLoading(true);
+      setFetchError(null);
+      lastVisibleDoc.current = null;
+    } else {
+      cursor = lastVisibleDoc.current;
+      if (!hasMore || loadingMoreRef.current || !cursor) return;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+    }
+
     try {
-      const querySnapshot = await getDocs(collection(db, 'properties'));
-      const propertiesData = querySnapshot.docs.map((doc) => ({
+      const constraints: QueryConstraint[] = [orderBy(documentId())];
+      if (cursor) constraints.push(startAfter(cursor));
+      constraints.push(limit(PROPERTY_PAGE_SIZE + 1));
+      const propertiesQuery = query(
+        collection(db, 'properties'),
+        ...constraints
+      );
+      const querySnapshot = await getDocs(propertiesQuery);
+      const pageDocs = querySnapshot.docs.slice(0, PROPERTY_PAGE_SIZE);
+      const propertiesData = pageDocs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       })) as Property[];
-      setProperties(propertiesData);
+
+      lastVisibleDoc.current = pageDocs[pageDocs.length - 1] ?? lastVisibleDoc.current;
+      setHasMore(querySnapshot.docs.length > PROPERTY_PAGE_SIZE);
+      setProperties((current) => reset ? propertiesData : [...current, ...propertiesData]);
+      setFetchError(null);
     } catch (error) {
       console.error('Error fetching properties:', error);
+      setFetchError('Failed to load properties. Please try again.');
       toast.error('Failed to load properties');
     } finally {
-      setLoading(false);
+      if (reset) setLoading(false);
+      else {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -163,25 +212,25 @@ const AdminDashboard: React.FC = () => {
 
   const stats = [
     {
-      label: 'Total Properties',
+      label: 'Loaded Properties',
       value: properties.length,
       icon: Building2,
       color: 'from-blue-500 to-blue-600',
     },
     {
-      label: 'Featured',
+      label: 'Featured (loaded)',
       value: properties.filter((p) => p.isFeatured).length,
       icon: Star,
       color: 'from-amber-500 to-amber-600',
     },
     {
-      label: 'For Sale',
+      label: 'For Sale (loaded)',
       value: properties.filter((p) => p.listingType === 'sale').length,
       icon: TrendingUp,
       color: 'from-green-500 to-green-600',
     },
     {
-      label: 'For Rent',
+      label: 'For Rent (loaded)',
       value: properties.filter((p) => p.listingType === 'rent').length,
       icon: Home,
       color: 'from-purple-500 to-purple-600',
@@ -253,7 +302,7 @@ const AdminDashboard: React.FC = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <Input
-              placeholder="Search properties..."
+              placeholder="Search loaded properties..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -285,6 +334,11 @@ const AdminDashboard: React.FC = () => {
             </Link>
           </Button>
         </div>
+        {hasMore && (
+          <p className="mb-4 text-sm text-slate-500">
+            Search and category filters apply to loaded properties. Load more to include additional listings.
+          </p>
+        )}
 
         {/* Properties Table */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -296,10 +350,19 @@ const AdminDashboard: React.FC = () => {
           ) : filteredProperties.length === 0 ? (
             <div className="p-8 text-center">
               <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <p className="text-slate-500">No properties found</p>
-              <Button asChild className="mt-4" variant="outline">
-                <Link to="/admin/property/new">Add your first property</Link>
-              </Button>
+              <p className={fetchError ? 'text-red-600' : 'text-slate-500'} role={fetchError ? 'alert' : undefined}>
+                {fetchError || (properties.length ? 'No properties match your search' : 'No properties found')}
+              </p>
+              {fetchError && (
+                <Button className="mt-4" variant="outline" onClick={() => void fetchProperties(true)}>
+                  Try again
+                </Button>
+              )}
+              {!properties.length && !fetchError && (
+                <Button asChild className="mt-4" variant="outline">
+                  <Link to="/admin/property/new">Add your first property</Link>
+                </Button>
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -460,6 +523,20 @@ const AdminDashboard: React.FC = () => {
             </div>
           )}
         </div>
+        {fetchError && properties.length > 0 && (
+          <p className="mt-3 text-center text-sm text-red-600" role="alert">{fetchError}</p>
+        )}
+        {hasMore && (
+          <div className="mt-6 text-center">
+            <Button
+              variant="outline"
+              onClick={() => void fetchProperties()}
+              disabled={loadingMore}
+            >
+              {loadingMore ? 'Loading...' : 'Load more properties'}
+            </Button>
+          </div>
+        )}
       </main>
 
       {/* Delete Confirmation Dialog */}

@@ -17,9 +17,10 @@ const Profile = () => {
   const { user, userData, logout, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
-  const { shortlistedIds, loading: shortlistLoading } = useShortlist();
+  const { shortlistedIds, loading: shortlistLoading, error: shortlistError } = useShortlist();
   const [shortlistedProperties, setShortlistedProperties] = useState<Property[]>([]);
   const [loadingProperties, setLoadingProperties] = useState(true);
+  const [shortlistPropertiesError, setShortlistPropertiesError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -29,44 +30,60 @@ const Profile = () => {
 
   // Fetch shortlisted properties
   useEffect(() => {
-    const fetchShortlistedProperties = async () => {
-      if (authLoading) {
-        return;
-      }
+    let active = true;
 
-      if (!user) {
-        setLoadingProperties(false);
-        return;
-      }
-      
-      // Wait for shortlist IDs to load first
-      if (shortlistLoading) {
-        return;
-      }
-
-      // If no shortlisted items, stop loading
-      if (shortlistedIds.length === 0) {
-        setShortlistedProperties([]);
-        setLoadingProperties(false);
-        return;
-      }
-
-      setLoadingProperties(true);
-      try {
-        console.log('Fetching shortlisted properties for user:', user.uid);
-        console.log('Shortlisted IDs:', shortlistedIds);
-        const properties = await getUserShortlistedProperties(user.uid);
-        console.log('Fetched properties:', properties);
-        setShortlistedProperties(properties);
-      } catch (error) {
-        console.error('Error fetching shortlisted properties:', error);
-      } finally {
-        setLoadingProperties(false);
-      }
+    const updateIfActive = (callback: () => void) => {
+      if (active) callback();
     };
 
-    fetchShortlistedProperties();
-  }, [authLoading, user, shortlistedIds.length, shortlistLoading]);
+    if (authLoading || shortlistLoading) {
+      setLoadingProperties(true);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!user) {
+      setShortlistedProperties([]);
+      setShortlistPropertiesError(null);
+      setLoadingProperties(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (shortlistError) {
+      setShortlistedProperties([]);
+      setShortlistPropertiesError(shortlistError);
+      setLoadingProperties(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (shortlistedIds.length === 0) {
+      setShortlistedProperties([]);
+      setShortlistPropertiesError(null);
+      setLoadingProperties(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setLoadingProperties(true);
+    setShortlistPropertiesError(null);
+    getUserShortlistedProperties(user.uid, shortlistedIds)
+      .then((properties) => updateIfActive(() => setShortlistedProperties(properties)))
+      .catch((error: unknown) => {
+        console.error('Error fetching shortlisted properties:', error);
+        updateIfActive(() => setShortlistPropertiesError('Unable to load your shortlisted properties. Please refresh and try again.'));
+      })
+      .finally(() => updateIfActive(() => setLoadingProperties(false)));
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, shortlistedIds, shortlistLoading, shortlistError]);
 
   const handleLogout = async () => {
     try {
@@ -213,7 +230,11 @@ const Profile = () => {
                 </TabsContent>
 
                 <TabsContent value="shortlisted" className="mt-0">
-                  {loadingProperties ? (
+                  {shortlistPropertiesError ? (
+                    <p className="py-12 text-center text-red-600" role="alert">
+                      {shortlistPropertiesError}
+                    </p>
+                  ) : loadingProperties ? (
                     <div className="text-center py-12">
                       <p className="text-gray-500">Loading your shortlisted properties...</p>
                     </div>

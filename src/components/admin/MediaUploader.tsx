@@ -70,6 +70,11 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
   };
 
   const handleAddYoutubeUrl = async () => {
+    if (uploadingFiles.length > 0) {
+      toast.error('Wait for current uploads to finish before adding a video');
+      return;
+    }
+
     const youtubeId = extractYoutubeId(youtubeUrl);
     
     if (!youtubeId) {
@@ -107,6 +112,10 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
   const handleUpload = useCallback(
     async (files: FileList | null) => {
       if (!files) return;
+      if (uploadingFiles.length > 0) {
+        toast.error('Wait for current uploads to finish before adding more files');
+        return;
+      }
 
       const fileArray = Array.from(files);
       if (fileArray.some((file) => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
@@ -148,6 +157,8 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
       setUploadingFiles((prev) => [...prev, ...uploadEntries]);
 
       // Upload files
+      let nextImages = images;
+      let nextVideos = videos;
       for (const entry of uploadEntries) {
         try {
           const result = await uploadToCloudinary(entry.file, (progress) => {
@@ -161,13 +172,15 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
             url: result.secure_url,
             publicId: result.public_id,
             type: result.resource_type as 'image' | 'video',
-            order: entry.type === 'image' ? images.length : videos.length,
+            order: entry.type === 'image' ? nextImages.length : nextVideos.length,
           };
 
           if (entry.type === 'image') {
-            onImagesChange([...images, mediaItem]);
+            nextImages = [...nextImages, mediaItem];
+            onImagesChange(nextImages);
           } else {
-            onVideosChange([...videos, mediaItem]);
+            nextVideos = [...nextVideos, mediaItem];
+            onVideosChange(nextVideos);
           }
 
           setUploadingFiles((prev) => prev.filter((f) => f.id !== entry.id));
@@ -178,7 +191,7 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
         }
       }
     },
-    [images, videos, maxImages, maxVideos, onImagesChange, onVideosChange]
+    [images, videos, uploadingFiles.length, maxImages, maxVideos, onImagesChange, onVideosChange]
   );
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -238,7 +251,11 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
           id="media-upload"
           multiple
           accept="image/*,video/*"
-          onChange={(e) => handleUpload(e.target.files)}
+          disabled={uploadingFiles.length > 0}
+          onChange={(e) => {
+            handleUpload(e.target.files);
+            e.currentTarget.value = '';
+          }}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
         />
         
@@ -287,11 +304,11 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
               onChange={(e) => setYoutubeUrl(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleAddYoutubeUrl()}
               className="flex-1"
-              disabled={addingYoutube}
+              disabled={addingYoutube || uploadingFiles.length > 0}
             />
             <Button
               onClick={handleAddYoutubeUrl}
-              disabled={addingYoutube || !youtubeUrl.trim() || videos.length >= maxVideos}
+              disabled={addingYoutube || uploadingFiles.length > 0 || !youtubeUrl.trim() || videos.length >= maxVideos}
               className="bg-blue-600 hover:bg-blue-700"
             >
               {addingYoutube ? (
@@ -375,6 +392,7 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
                       size="icon"
                       className="w-8 h-8"
                       onClick={() => removeImage(image.id)}
+                      disabled={uploadingFiles.length > 0}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -441,6 +459,7 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
                       size="icon"
                       className="w-8 h-8"
                       onClick={() => removeVideo(video.id)}
+                      disabled={uploadingFiles.length > 0}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

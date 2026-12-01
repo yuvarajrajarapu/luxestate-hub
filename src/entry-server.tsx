@@ -3,6 +3,14 @@ import ReactDOMServer from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { AppContent } from './App';
 
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export function render(url: string, context: any = {}) {
   return ReactDOMServer.renderToString(
     <React.StrictMode>
@@ -31,6 +39,19 @@ export function generateHTML(url: string, metaTags: Record<string, string> = {})
     canonical = ogUrl,
   } = metaTags;
 
+  const escapedTitle = escapeHtml(title);
+  const escapedDescription = escapeHtml(description);
+  const escapedOgTitle = escapeHtml(ogTitle);
+  const escapedOgDescription = escapeHtml(ogDescription);
+  const escapedOgImage = escapeHtml(ogImage);
+  const escapedOgUrl = escapeHtml(ogUrl);
+  const escapedOgType = escapeHtml(ogType);
+  const escapedTwitterCard = escapeHtml(twitterCard);
+  const escapedTwitterTitle = escapeHtml(twitterTitle);
+  const escapedTwitterDescription = escapeHtml(twitterDescription);
+  const escapedTwitterImage = escapeHtml(twitterImage);
+  const escapedCanonical = escapeHtml(canonical);
+
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -45,26 +66,26 @@ export function generateHTML(url: string, metaTags: Record<string, string> = {})
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow" />
     
-    <title>${title}</title>
-    <meta name="description" content="${description}" />
+    <title>${escapedTitle}</title>
+    <meta name="description" content="${escapedDescription}" />
     
     <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="${ogType}" />
-    ${ogUrl ? `<meta property="og:url" content="${ogUrl}" />` : ''}
-    <meta property="og:title" content="${ogTitle}" />
-    <meta property="og:description" content="${ogDescription}" />
-    ${ogImage ? `<meta property="og:image" content="${ogImage}" />` : ''}
+    <meta property="og:type" content="${escapedOgType}" />
+    ${ogUrl ? `<meta property="og:url" content="${escapedOgUrl}" />` : ''}
+    <meta property="og:title" content="${escapedOgTitle}" />
+    <meta property="og:description" content="${escapedOgDescription}" />
+    ${ogImage ? `<meta property="og:image" content="${escapedOgImage}" />` : ''}
     ${ogImage ? `<meta property="og:image:width" content="1200" />` : ''}
     ${ogImage ? `<meta property="og:image:height" content="630" />` : ''}
     
     <!-- Twitter -->
-    <meta name="twitter:card" content="${twitterCard}" />
-    ${ogUrl ? `<meta name="twitter:url" content="${ogUrl}" />` : ''}
-    <meta name="twitter:title" content="${twitterTitle}" />
-    <meta name="twitter:description" content="${twitterDescription}" />
-    ${twitterImage ? `<meta name="twitter:image" content="${twitterImage}" />` : ''}
+    <meta name="twitter:card" content="${escapedTwitterCard}" />
+    ${ogUrl ? `<meta name="twitter:url" content="${escapedOgUrl}" />` : ''}
+    <meta name="twitter:title" content="${escapedTwitterTitle}" />
+    <meta name="twitter:description" content="${escapedTwitterDescription}" />
+    ${twitterImage ? `<meta name="twitter:image" content="${escapedTwitterImage}" />` : ''}
     
-    ${canonical ? `<link rel="canonical" href="${canonical}" />` : ''}
+    ${canonical ? `<link rel="canonical" href="${escapedCanonical}" />` : ''}
     
     <link rel="stylesheet" href="/src/index.css" />
   </head>

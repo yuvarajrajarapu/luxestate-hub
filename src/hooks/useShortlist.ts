@@ -1,79 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { 
-  getUserShortlistedPropertyIds, 
-  toggleShortlist as toggleShortlistService 
+import {
+  getUserShortlistedPropertyIds,
+  toggleShortlist as toggleShortlistRecord,
 } from '@/lib/shortlist';
+
+const EMPTY_IDS: string[] = [];
 
 export const useShortlist = () => {
   const { user } = useAuth();
-  const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const queryKey = ['shortlist', user?.uid] as const;
 
-  // Fetch user's shortlisted properties on mount
-  useEffect(() => {
-    const fetchShortlist = async () => {
-      if (!user) {
-        setShortlistedIds(new Set());
-        setLoading(false);
-        return;
-      }
+  const {
+    data: shortlistedIds = EMPTY_IDS,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey,
+    queryFn: async () => {
+      if (!user) throw new Error('You must be signed in to load your shortlist');
+      return getUserShortlistedPropertyIds(user.uid);
+    },
+    enabled: Boolean(user),
+    staleTime: 60_000,
+  });
 
-      try {
-        const ids = await getUserShortlistedPropertyIds(user.uid);
-        setShortlistedIds(new Set(ids));
-      } catch (error) {
-        console.error('Error fetching shortlist:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchShortlist();
-  }, [user]);
-
-  /**
-   * Toggle shortlist status for a property
-   * Returns true if added, false if removed
-   */
   const toggleShortlist = async (propertyId: string): Promise<boolean> => {
-    if (!user) {
-      throw new Error('User must be logged in to shortlist properties');
-    }
+    if (!user) throw new Error('You must be signed in to update your shortlist');
 
-    try {
-      const isAdded = await toggleShortlistService(user.uid, propertyId);
-      
-      // Update local state
-      setShortlistedIds(prev => {
-        const newSet = new Set(prev);
-        if (isAdded) {
-          newSet.add(propertyId);
-        } else {
-          newSet.delete(propertyId);
-        }
-        return newSet;
-      });
-
-      return isAdded;
-    } catch (error) {
-      console.error('Error toggling shortlist:', error);
-      throw error;
-    }
+    await queryClient.cancelQueries({ queryKey });
+    const isAdded = await toggleShortlistRecord(user.uid, propertyId);
+    queryClient.setQueryData<string[]>(queryKey, (currentIds = EMPTY_IDS) => {
+      const updatedIds = new Set(currentIds);
+      if (isAdded) updatedIds.add(propertyId);
+      else updatedIds.delete(propertyId);
+      return Array.from(updatedIds);
+    });
+    return isAdded;
   };
 
-  /**
-   * Check if a property is shortlisted
-   */
-  const isShortlisted = (propertyId: string): boolean => {
-    return shortlistedIds.has(propertyId);
-  };
+  const isShortlisted = (propertyId: string): boolean => shortlistedIds.includes(propertyId);
 
   return {
-    shortlistedIds: Array.from(shortlistedIds),
+    shortlistedIds,
     isShortlisted,
     toggleShortlist,
     loading,
-    isAuthenticated: !!user,
+    error: error ? 'Failed to load your shortlist' : null,
+    isAuthenticated: Boolean(user),
   };
 };

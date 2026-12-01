@@ -17,7 +17,7 @@ interface PropertyCardProps {
 const PropertyCard = ({ property }: PropertyCardProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isShortlisted, toggleShortlist, isAuthenticated } = useShortlist();
+  const { isShortlisted, toggleShortlist, isAuthenticated, loading: shortlistLoading } = useShortlist();
   const [isAnimating, setIsAnimating] = useState(false);
 
   const shareCode = property.propertyCode || property.id;
@@ -121,7 +121,7 @@ const PropertyCard = ({ property }: PropertyCardProps) => {
               type="button"
               onClick={handleShortlistToggle}
               className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-white active:scale-90 transition-all shadow-md"
-              disabled={isAnimating}
+              disabled={isAnimating || shortlistLoading}
             >
               <Heart className={`w-4 h-4 transition-colors ${shortlisted ? 'fill-red-500 text-red-500' : 'text-gray-700'}`} />
             </button>
