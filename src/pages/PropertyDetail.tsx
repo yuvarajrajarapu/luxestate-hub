@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useProperty } from '@/hooks/useProperties';
 import { formatPropertyPrice } from '@/lib/formatPrice';
+import { formatAreaUnit } from '@/lib/area-units';
 import { buildPropertyUrl } from '@/lib/propertyCode';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
@@ -529,7 +530,9 @@ const PropertyDetail = () => {
                     <Square className="w-5 h-5 text-muted-foreground" />
                     <div>
                       <p className="font-semibold">{property.area.toLocaleString('en-IN')}</p>
-                      <p className="text-xs text-muted-foreground">{property.areaUnit}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatAreaUnit(property.areaUnit)}
+                      </p>
                     </div>
                   </div>
                   {property.floor && (

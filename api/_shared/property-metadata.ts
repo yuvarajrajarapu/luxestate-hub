@@ -12,6 +12,16 @@ const DEFAULT_KEYWORDS = [
   'Kakinada property',
   'India property listings',
 ];
+const AREA_UNIT_LABELS: Record<string, string> = {
+  sqft: 'Sq Ft',
+  sqyd: 'Sq Yd',
+  sqm: 'Sq M',
+  acres: 'Acres',
+  cents: 'Cents',
+  guntas: 'Guntas',
+  ankanam: 'Ankanam',
+  hectares: 'Hectares',
+};
 
 type FirestoreValue = {
   stringValue?: string;
@@ -173,10 +183,8 @@ function formatArea(area?: number, areaUnit?: string): string {
   if (!area || Number.isNaN(area)) return '';
 
   const normalizedUnit = (areaUnit || 'sqft').toLowerCase();
-  if (normalizedUnit === 'acres') return `${area.toLocaleString('en-IN')} Acres`;
-  if (normalizedUnit === 'cents') return `${area.toLocaleString('en-IN')} Cents`;
-  if (normalizedUnit === 'sqyd') return `${area.toLocaleString('en-IN')} Sq Yd`;
-  return `${area.toLocaleString('en-IN')} Sq Ft`;
+  const label = AREA_UNIT_LABELS[normalizedUnit] || areaUnit || 'Sq Ft';
+  return `${area.toLocaleString('en-IN')} ${label}`;
 }
 
 function propertyTypeLabel(property: PropertyRecord): string {

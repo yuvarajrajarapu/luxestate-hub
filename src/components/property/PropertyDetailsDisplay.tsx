@@ -10,6 +10,7 @@
 
 import React from 'react';
 import type { Property } from '@/types/property';
+import { formatAreaUnit } from '@/lib/area-units';
 import {
   getDisplayableFields,
   getFieldsBySection,
@@ -57,7 +58,7 @@ const DimensionsSection: React.FC<{ property: Property }> = ({ property }) => {
           <div className="bg-gray-50 p-3 rounded-lg">
             <p className="text-sm text-gray-600">Area</p>
             <p className="text-lg font-semibold text-gray-900">
-              {property.area} {property.areaUnit}
+              {property.area.toLocaleString('en-IN')} {formatAreaUnit(property.areaUnit)}
             </p>
           </div>
         )}
@@ -193,8 +194,10 @@ const LandSection: React.FC<{ property: Property }> = ({ property }) => {
         )}
         {property.areaAcres && (
           <div className="flex justify-between items-center py-2 border-b border-gray-100">
-            <span className="text-gray-600">Area</span>
-            <span className="font-medium text-gray-900">{property.areaAcres} acres</span>
+            <span className="text-gray-600">Additional Site Area / అదనపు స్థల విస్తీర్ణం</span>
+            <span className="font-medium text-gray-900">
+              {property.areaAcres.toLocaleString('en-IN')} {formatAreaUnit('acres')}
+            </span>
           </div>
         )}
         {property.landFacing && (

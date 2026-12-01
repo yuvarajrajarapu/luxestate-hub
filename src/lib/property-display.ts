@@ -7,6 +7,7 @@
 
 import type { Property, PropertyCategory } from '@/types/property';
 import { shouldDisplayField } from '@/lib/field-visibility';
+import { formatAreaUnit } from '@/lib/area-units';
 
 /**
  * Get all fields that should be displayed for this property
@@ -31,7 +32,6 @@ export const getDisplayableFields = (
       balconies: 'Balconies',
       area: 'Area',
       areaUnit: null, // Used with area
-      areaAcres: 'Area',
       floor: 'Floor',
       totalFloors: 'Total Floors',
     },
@@ -108,10 +108,10 @@ export const formatFieldValue = (
       return value.toString();
 
     case 'area':
-      return `${value} ${areaUnit || 'sqft'}`;
+      return `${value} ${formatAreaUnit(areaUnit)}`;
 
     case 'areaAcres':
-      return `${value} acres`;
+      return `${value} ${formatAreaUnit('acres')}`;
 
     case 'facing':
     case 'landFacing':

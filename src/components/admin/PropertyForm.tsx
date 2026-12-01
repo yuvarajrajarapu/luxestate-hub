@@ -37,6 +37,7 @@ import {
 import { toast } from 'sonner';
 import MediaUploader from './MediaUploader';
 import { reservePropertyCode, normalizePropertyCode } from '@/lib/propertyCode';
+import { getAreaUnitOptions, getDefaultAreaUnit } from '@/lib/area-units';
 
 interface PropertyFormProps {
   propertyId?: string;
@@ -68,7 +69,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
     state: '',
     pincode: '',
     area: '',
-    areaUnit: 'sqft' as Property['areaUnit'],
+    areaUnit: getDefaultAreaUnit(),
     bedrooms: '',
     bathrooms: '',
     balconies: '',
@@ -149,7 +150,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
           state: data.state,
           pincode: data.pincode || '',
           area: data.area.toString(),
-          areaUnit: data.areaUnit,
+          areaUnit: data.areaUnit || getDefaultAreaUnit(data.category, data.landType),
           bedrooms: data.bedrooms?.toString() || '',
           bathrooms: data.bathrooms?.toString() || '',
           balconies: data.balconies?.toString() || '',
@@ -219,9 +220,9 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
           category: value as PropertyCategory,
           listingType: category.listingType,
           landType: undefined,
-          areaUnit: ['development-land-for-sale', 'venture-for-marketing'].includes(value)
-            ? 'acres'
-            : prev.areaUnit,
+          areaUnit: prev.area
+            ? prev.areaUnit
+            : getDefaultAreaUnit(value as PropertyCategory),
           developmentPurpose: '',
           landZoning: '',
           roadWidthFeet: '',
@@ -233,6 +234,15 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
         // Reset amenities when category changes
         setSelectedAmenities([]);
       }
+    }
+
+    if (name === 'landType') {
+      setFormData((prev) => ({
+        ...prev,
+        areaUnit: prev.area
+          ? prev.areaUnit
+          : getDefaultAreaUnit(prev.category, value as LandType),
+      }));
     }
   };
 
@@ -669,14 +679,16 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="plotSize">Plot Size</Label>
+                    <Label htmlFor="plotSize">Plot Size (same unit as Area / విస్తీర్ణం)</Label>
                     <Input
                       id="plotSize"
                       name="plotSize"
                       type="number"
+                      min="0"
+                      step="any"
                       value={formData.plotSize}
                       onChange={handleInputChange}
-                      placeholder="e.g., 2400 sq ft"
+                      placeholder="e.g., 2400"
                       className="mt-1.5"
                     />
                   </div>
@@ -738,35 +750,45 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
               {!isLandCategory && (
                 <>
                   <div>
-                    <Label htmlFor="area">Area (sq.ft) *</Label>
+                    <Label htmlFor="area">Area / విస్తీర్ణం *</Label>
                     <Input
                       id="area"
                       name="area"
                       type="number"
+                      min="0"
+                      step="any"
                       value={formData.area}
                       onChange={handleInputChange}
-                      placeholder="e.g., 2500 sq ft"
+                      placeholder="Enter area, e.g. 1200"
                       required
                       className="mt-1.5"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="areaUnit">Area Unit *</Label>
+                    <Label htmlFor="areaUnit">Area Unit / కొలత *</Label>
                     <Select
                       value={formData.areaUnit}
                       onValueChange={(value) => handleSelectChange('areaUnit', value)}
                     >
                       <SelectTrigger className="mt-1.5">
-                        <SelectValue />
+                        <SelectValue placeholder="Choose a unit" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="sqft">Sq.ft</SelectItem>
-                        <SelectItem value="sqyd">Sq.yd</SelectItem>
-                        <SelectItem value="acres">Acres</SelectItem>
-                        <SelectItem value="cents">Cents</SelectItem>
+                        {getAreaUnitOptions(
+                          formData.category,
+                          formData.landType,
+                          formData.areaUnit
+                        ).map((unit) => (
+                          <SelectItem key={unit.value} value={unit.value}>
+                            {unit.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Enter the value in the selected unit; changing units does not convert it.
+                    </p>
                   </div>
                 </>
               )}
@@ -778,7 +800,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                 formData.category === 'pg-girls') && (
                 <>
                   <div>
-                    <Label htmlFor="areaAcres">Area (acres)</Label>
+                    <Label htmlFor="areaAcres">Additional Site Area (Acres / ఎకరాలు)</Label>
                     <Input
                       id="areaAcres"
                       name="areaAcres"
@@ -786,11 +808,11 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                       step="0.01"
                       value={formData.areaAcres}
                       onChange={handleInputChange}
-                      placeholder="e.g., 1.5 acres"
+                      placeholder="e.g., 1.5"
                       className="mt-1.5"
                     />
                     <p className="text-xs text-gray-500 mt-1">
-                      Optional: Enter area in acres (decimal values allowed)
+                      Optional site/land area, separate from the building area above.
                     </p>
                   </div>
 
@@ -865,46 +887,56 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                   <div>
                     <Label htmlFor="area">
                       {isDevelopmentLand
-                        ? 'Total Land Area *'
+                        ? 'Total Land Area / మొత్తం భూమి విస్తీర్ణం *'
                         : isVentureMarketing
-                          ? 'Total Venture Area *'
-                          : 'Area *'}
+                          ? 'Total Venture Area / మొత్తం వెంచర్ విస్తీర్ణం *'
+                          : 'Area / విస్తీర్ణం *'}
                     </Label>
                     <Input
                       id="area"
                       name="area"
                       type="number"
+                      min="0"
+                      step="any"
                       value={formData.area}
                       onChange={handleInputChange}
                       placeholder={isLandCategory && (isDevelopmentLand || isVentureMarketing)
                         ? 'e.g., 5'
-                        : 'e.g., 1500'}
+                        : 'Enter area, e.g. 1500'}
                       required
                       className="mt-1.5"
                     />
                     {(isDevelopmentLand || isVentureMarketing) && (
                       <p className="text-xs text-slate-500 mt-1">
-                        Enter the full parcel area; acres are recommended for large properties.
+                        Enter the full parcel area. Acres, guntas, cents and local plot units are available.
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="areaUnit">Area Unit *</Label>
+                    <Label htmlFor="areaUnit">Area Unit / కొలత *</Label>
                     <Select
                       value={formData.areaUnit}
                       onValueChange={(value) => handleSelectChange('areaUnit', value)}
                     >
                       <SelectTrigger className="mt-1.5">
-                        <SelectValue />
+                        <SelectValue placeholder="Choose a unit" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="sqft">Sq.ft</SelectItem>
-                        <SelectItem value="sqyd">Sq.yd</SelectItem>
-                        <SelectItem value="acres">Acres</SelectItem>
-                        <SelectItem value="cents">Cents</SelectItem>
+                        {getAreaUnitOptions(
+                          formData.category,
+                          formData.landType,
+                          formData.areaUnit
+                        ).map((unit) => (
+                          <SelectItem key={unit.value} value={unit.value}>
+                            {unit.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Enter the value in the selected unit; changing units does not convert it.
+                    </p>
                   </div>
                 </>
               )}

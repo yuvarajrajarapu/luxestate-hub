@@ -5,6 +5,7 @@ import type { Property } from '@/types/property';
 import { useShortlist } from '@/hooks/useShortlist';
 import { useToast } from '@/hooks/use-toast';
 import { formatPropertyPrice } from '@/lib/formatPrice';
+import { formatAreaUnit } from '@/lib/area-units';
 import { buildPropertyUrl } from '@/lib/propertyCode';
 import PropertyImage from './PropertyImage';
 
@@ -152,7 +153,7 @@ const PropertyCard = ({ property }: PropertyCardProps) => {
           <div className="flex items-center gap-1 text-gray-600 text-xs">
             <Square className="w-3 h-3" />
             <span>
-              {property.area.toLocaleString('en-IN')} {property.areaUnit}
+              {property.area.toLocaleString('en-IN')} {formatAreaUnit(property.areaUnit)}
             </span>
           </div>
 

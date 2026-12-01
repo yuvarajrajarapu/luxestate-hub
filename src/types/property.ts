@@ -28,6 +28,16 @@ export type VentureType = 'layout' | 'non-layout';
 
 export type ListingType = 'sale' | 'rent' | 'lease';
 
+export type AreaUnit =
+  | 'sqft'
+  | 'sqyd'
+  | 'sqm'
+  | 'cents'
+  | 'acres'
+  | 'guntas'
+  | 'ankanam'
+  | 'hectares';
+
 export type FurnishingStatus = 'fully-furnished' | 'semi-furnished' | 'unfurnished';
 
 export type PossessionStatus = 'ready-to-move' | 'under-construction' | 'new-launch' | 'resale';
@@ -64,7 +74,7 @@ export interface Property {
   
   // Property Details
   area: number;
-  areaUnit: 'sqft' | 'sqyd' | 'acres' | 'cents';
+  areaUnit: AreaUnit;
   bedrooms?: number;
   bathrooms?: number;
   balconies?: number;
