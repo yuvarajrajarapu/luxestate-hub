@@ -36,6 +36,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   pg: 'PG and Hostel Listings',
   'flat-for-sale': 'Flats for Sale',
   'house-for-sale': 'Houses for Sale',
+  'airbnb-investment': 'Airbnb Investment Properties',
   'flat-for-rent': 'Flats for Rent',
   'house-for-rent': 'Houses for Rent',
   'land-for-sale': 'Land for Sale',
@@ -89,6 +90,7 @@ const Properties = () => {
     postedBy: [] as string[],
     amenities: [] as string[],
     furnishing: [] as string[],
+    airbnbOpportunityTypes: [] as string[],
   });
 
   const mainCategoryFilter = getMainCategoryFilter(categoryParam);
@@ -110,6 +112,7 @@ const Properties = () => {
   const categoryValue = categorySlugParam || categoryParam;
   const isDevelopmentLandListing = categoryValue === 'development-land-for-sale';
   const isVentureMarketingListing = categoryValue === 'venture-for-marketing';
+  const isAirbnbInvestmentListing = categoryValue === 'airbnb-investment';
   const hasListingFilters = Boolean(categorySlugParam || categoryParam || typeParam);
 
   const handleClearFilters = () => {
@@ -121,6 +124,7 @@ const Properties = () => {
       postedBy: [],
       amenities: [],
       furnishing: [],
+      airbnbOpportunityTypes: [],
     });
   };
 
@@ -147,6 +151,12 @@ const Properties = () => {
     // Filter by URL params - type filtering
     if (typeParam) {
       result = result.filter((p) => p.listingType === typeParam);
+    }
+
+    if ((categorySlugParam || categoryParam) === 'airbnb-investment' && filters.airbnbOpportunityTypes.length > 0) {
+      result = result.filter((property) =>
+        filters.airbnbOpportunityTypes.includes(property.airbnbOpportunityType || '')
+      );
     }
 
     // Filter by price range
@@ -207,6 +217,8 @@ const Properties = () => {
     ? 'Development Land for Sale in India | UMY Infra'
     : isVentureMarketingListing
       ? 'Venture for Marketing in India | UMY Infra'
+      : isAirbnbInvestmentListing
+        ? 'Airbnb Investment Properties for Sale in India | UMY Infra'
       : listingLabel
         ? `${listingLabel} in India | UMY Infra`
         : 'Properties for Sale, Rent & Lease in India | UMY Infra';
@@ -214,6 +226,8 @@ const Properties = () => {
     ? 'Explore large land parcels for apartment, villa, commercial development and commercial plot subdivision projects across India.'
     : isVentureMarketingListing
       ? 'Browse whole ventures for marketing, including layout and non-layout properties, across India.'
+      : isAirbnbInvestmentListing
+        ? 'Explore operating short-stay rentals, renovation projects and houses with Airbnb conversion potential for sale across India.'
       : listingLabel
         ? `Browse ${listingLabel.toLowerCase()} across India with UMY Infra. Explore current availability, pricing, locations and property details.`
         : 'Browse homes, apartments, plots and commercial properties for sale, rent or lease across India with UMY Infra.';
@@ -242,6 +256,8 @@ const Properties = () => {
                 ? 'Development Land for Sale'
                 : isVentureMarketingListing
                   ? 'Venture for Marketing'
+                  : isAirbnbInvestmentListing
+                    ? 'Airbnb Investment Properties'
                   : listingLabel || 'Property Listings'}
             </h1>
             <p className="text-muted-foreground">
@@ -249,6 +265,8 @@ const Properties = () => {
                 ? 'Large land parcels for residential, commercial and commercial plot projects'
                 : isVentureMarketingListing
                   ? 'Explore complete ventures offered as a layout or non-layout property'
+                  : isAirbnbInvestmentListing
+                    ? 'Find operating short-stay properties, renovation opportunities and homes with rental conversion potential'
                   : listingLabel
                     ? `Explore current ${listingLabel.toLowerCase()} available across India`
                     : 'Find your dream property from our curated collection'}
@@ -292,6 +310,7 @@ const Properties = () => {
                       filters={filters}
                       onFilterChange={setFilters}
                       onClearAll={handleClearFilters}
+                      categorySlug={categorySlugFilter}
                     />
                   </div>
                 </SheetContent>
@@ -346,6 +365,7 @@ const Properties = () => {
                 filters={filters}
                 onFilterChange={setFilters}
                 onClearAll={handleClearFilters}
+                categorySlug={categorySlugFilter}
               />
             </aside>
 

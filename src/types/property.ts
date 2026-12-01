@@ -6,6 +6,7 @@ export type PropertyCategory =
   | 'venture-for-marketing'
   | 'flat-for-sale'
   | 'house-for-sale'
+  | 'airbnb-investment'
   | 'house-for-rent'
   | 'flat-for-rent'
   | 'office-for-rent-lease'
@@ -25,6 +26,20 @@ export type DevelopmentPurpose =
   | 'mixed-use';
 
 export type VentureType = 'layout' | 'non-layout';
+
+export type AirbnbOpportunityType =
+  | 'operating-airbnb'
+  | 'renovation-project'
+  | 'conversion-potential';
+
+export const AIRBNB_OPPORTUNITY_OPTIONS: {
+  value: AirbnbOpportunityType;
+  label: string;
+}[] = [
+  { value: 'operating-airbnb', label: 'Operating Airbnb for Sale' },
+  { value: 'renovation-project', label: 'Property for Renovation' },
+  { value: 'conversion-potential', label: 'House with Airbnb Conversion Potential' },
+];
 
 export type ListingType = 'sale' | 'rent' | 'lease';
 
@@ -84,6 +99,7 @@ export interface Property {
   categorySlug: string;
   mainCategory: MainCategory;
   landType?: LandType;
+  airbnbOpportunityType?: AirbnbOpportunityType;
   listingType: ListingType;
   price: number;
   priceUnit: PriceUnit;
@@ -112,6 +128,12 @@ export interface Property {
   areaAcres?: number; // For PG/Hostels
   propertyAgeYears?: number; // For PG/Hostels - numeric age in years
   constructionStatus?: 'ready-to-move' | 'under-construction' | 'new-launch' | 'resale'; // For PG/Hostels
+  airbnbMonthlyIncome?: number;
+  airbnbOccupancyRate?: number;
+  airbnbGuestRooms?: number;
+  airbnbMaxGuests?: number;
+  airbnbNightlyRate?: number;
+  airbnbRenovationBudget?: number;
   
   // For Land
   plotSize?: number; // For Land - plot size
@@ -175,6 +197,7 @@ export const PROPERTY_CATEGORIES: {
   { value: 'venture-for-marketing', label: 'Venture for Marketing', listingType: 'sale', mainCategory: 'land', categorySlug: 'venture-for-marketing' },
   { value: 'flat-for-sale', label: 'Flat for Sale', listingType: 'sale', mainCategory: 'buy', categorySlug: 'flat-for-sale' },
   { value: 'house-for-sale', label: 'House for Sale', listingType: 'sale', mainCategory: 'buy', categorySlug: 'house-for-sale' },
+  { value: 'airbnb-investment', label: 'Airbnb Investment Property', listingType: 'sale', mainCategory: 'buy', categorySlug: 'airbnb-investment' },
   { value: 'house-for-rent', label: 'House for Rent', listingType: 'rent', mainCategory: 'rent', categorySlug: 'house-for-rent' },
   { value: 'flat-for-rent', label: 'Flat for Rent', listingType: 'rent', mainCategory: 'rent', categorySlug: 'flat-for-rent' },
   { value: 'office-for-rent-lease', label: 'Office for Rent & Lease', listingType: 'lease', mainCategory: 'commercial', categorySlug: 'office-for-rent-lease' },
@@ -244,6 +267,23 @@ export const getCategoryAmenities = (category: PropertyCategory): string[] => {
         'Borewell / Water Connection',
         'Water Purifier',
         'Modular Kitchen',
+      ];
+    case 'airbnb-investment':
+      return [
+        'Covered Parking',
+        'Private Garden / Outdoor Space',
+        'Air Conditioning',
+        'Wi-Fi',
+        'Equipped Kitchen',
+        'Laundry',
+        'Housekeeping',
+        'Self Check-in',
+        'Hot Water',
+        'Fire Safety',
+        'Smoke / CO Alarms',
+        'Power Backup',
+        'Water Storage',
+        'Security / CCTV',
       ];
     case 'pg-hostel-boys':
     case 'pg-hostel-girls':
@@ -397,6 +437,7 @@ export const shouldShowFurnishing = (category: PropertyCategory): boolean => {
     'flat-for-rent',
     'house-for-sale',
     'house-for-rent',
+    'airbnb-investment',
     'office-for-rent-lease',
   ].includes(category);
 };
@@ -407,6 +448,7 @@ export const shouldShowBHK = (category: PropertyCategory): boolean => {
     'flat-for-rent',
     'house-for-sale',
     'house-for-rent',
+    'airbnb-investment',
   ].includes(category);
 };
 

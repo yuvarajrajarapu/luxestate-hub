@@ -32,8 +32,14 @@ const Header = () => {
   };
 
   const isActive = (href: string) => {
-    if (href === '/') return location.pathname === '/';
-    return location.pathname.startsWith(href.split('?')[0]);
+    const [pathname, search = ''] = href.split('?');
+    const pathMatches =
+      location.pathname === pathname || location.pathname.startsWith(`${pathname}/`);
+    if (!pathMatches) return false;
+
+    const currentParams = new URLSearchParams(location.search);
+    const targetParams = new URLSearchParams(search);
+    return [...targetParams].every(([key, value]) => currentParams.get(key) === value);
   };
 
   const handleLogout = async () => {
@@ -62,6 +68,7 @@ const Header = () => {
       items: [
         { label: 'Flats & Apartments', href: '/properties?categorySlug=flat-for-sale' },
         { label: 'Houses & Villas', href: '/properties?categorySlug=house-for-sale' },
+        { label: 'Airbnb Investment', href: '/properties?categorySlug=airbnb-investment' },
         { label: 'Land & Plots', href: '/land/plot' },
       ]
     },
@@ -381,10 +388,10 @@ const Header = () => {
                             key={item.href}
                             to={item.href}
                             onClick={() => setIsMenuOpen(false)}
-                            className={`px-4 py-2 text-sm transition-colors rounded-lg ${
+                            className={`px-4 py-2 text-sm transition-colors ${
                               isActive(item.href)
-                                ? 'text-gray-900 font-medium bg-gray-100'
-                                : 'text-gray-600 hover:bg-gray-50'
+                                ? 'text-gray-900 font-medium'
+                                : 'text-gray-600 hover:text-gray-900'
                             }`}
                           >
                             {item.label}

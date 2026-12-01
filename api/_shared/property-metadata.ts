@@ -13,7 +13,14 @@ const DEFAULT_KEYWORDS = [
   'property for lease',
   'Kakinada property',
   'India property listings',
+  'Airbnb investment properties',
+  'short-stay rental investment',
 ];
+const AIRBNB_OPPORTUNITY_LABELS: Record<string, string> = {
+  'operating-airbnb': 'Operating Airbnb for Sale',
+  'renovation-project': 'Short-Stay Renovation Project',
+  'conversion-potential': 'House with Airbnb Conversion Potential',
+};
 const AREA_UNIT_LABELS: Record<string, string> = {
   sqft: 'Sq Ft',
   sqyd: 'Sq Yd',
@@ -82,6 +89,10 @@ export interface PropertyRecord {
   isFeatured?: boolean;
   possessionStatus?: string;
   amenities?: string[];
+  airbnbOpportunityType?: string;
+  airbnbMonthlyIncome?: number;
+  airbnbOccupancyRate?: number;
+  airbnbNightlyRate?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -212,6 +223,7 @@ function propertyTypeLabel(property: PropertyRecord): string {
   if (property.propertyType?.trim()) return property.propertyType.trim();
 
   const category = (property.category || '').toLowerCase();
+  if (category === 'airbnb-investment') return 'Airbnb Investment Property';
   if (category.includes('flat')) return 'Apartment';
   if (category.includes('house')) return 'Villa';
   if (category.includes('land')) return 'Plot';
@@ -257,6 +269,17 @@ function buildPropertyDescription(property: PropertyRecord): string {
 
   parts.push(`${verification}${bedrooms}${label} for ${verb} in ${location}`.replace(/\s+/g, ' ').trim());
 
+  if (property.category === 'airbnb-investment') {
+    const opportunity = AIRBNB_OPPORTUNITY_LABELS[property.airbnbOpportunityType || ''];
+    if (opportunity) parts.push(opportunity);
+    if (property.airbnbMonthlyIncome) {
+      parts.push(`monthly income ${formatIndianPrice(property.airbnbMonthlyIncome)}`);
+    }
+    if (property.airbnbOccupancyRate !== undefined) {
+      parts.push(`${property.airbnbOccupancyRate}% occupancy`);
+    }
+  }
+
   if (address && address !== location) parts.push(`near ${address}`);
   if (area) parts.push(area);
   if (price) parts.push(price);
@@ -284,6 +307,7 @@ function buildPropertyKeywords(property: PropertyRecord): string {
     property.category,
     property.mainCategory,
     property.listingType,
+    AIRBNB_OPPORTUNITY_LABELS[property.airbnbOpportunityType || ''],
   ]
     .map((value) => (value || '').trim())
     .filter(Boolean);
@@ -321,6 +345,10 @@ function parsePropertyDocument(id: string, fields: Record<string, FirestoreValue
     isFeatured: readBooleanField(fields, 'isFeatured'),
     possessionStatus: readStringField(fields, 'possessionStatus'),
     amenities: readStringArray(fields, 'amenities'),
+    airbnbOpportunityType: readStringField(fields, 'airbnbOpportunityType'),
+    airbnbMonthlyIncome: readNumberField(fields, 'airbnbMonthlyIncome'),
+    airbnbOccupancyRate: readNumberField(fields, 'airbnbOccupancyRate'),
+    airbnbNightlyRate: readNumberField(fields, 'airbnbNightlyRate'),
     createdAt: readStringField(fields, 'createdAt'),
     updatedAt: readStringField(fields, 'updatedAt'),
   };

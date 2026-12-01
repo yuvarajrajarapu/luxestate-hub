@@ -113,6 +113,11 @@ const PropertyCard = ({ property }: PropertyCardProps) => {
           >
             {statusLabel}
           </span>
+          {property.category === 'airbnb-investment' && (
+            <span className="absolute left-2 top-10 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-semibold text-white shadow-md">
+              Airbnb Investment
+            </span>
+          )}
           
           {/* Top Right Icons */}
           <div className="absolute top-2 right-2 flex gap-2">

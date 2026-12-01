@@ -162,6 +162,25 @@ export const FIELD_VISIBILITY: CategoryFieldConfig = {
     foodIncluded: 'hidden',
     propertyAgeYears: 'hidden',
   },
+  'airbnb-investment': {
+    airbnbOpportunityType: 'required',
+    bedrooms: 'required',
+    bathrooms: 'required',
+    area: 'required',
+    areaUnit: 'required',
+    furnishingStatus: 'optional',
+    possessionStatus: 'optional',
+    pricePerSqft: 'optional',
+
+    landType: 'hidden',
+    areaAcres: 'hidden',
+    landFacing: 'hidden',
+    roadAccess: 'hidden',
+    legalClearances: 'hidden',
+    occupancy: 'hidden',
+    foodIncluded: 'hidden',
+    propertyAgeYears: 'hidden',
+  },
 
   // ==================== RESIDENTIAL RENT ====================
   'flat-for-rent': {

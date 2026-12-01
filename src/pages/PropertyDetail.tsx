@@ -32,6 +32,7 @@ import { formatPropertyPrice } from '@/lib/formatPrice';
 import { formatAreaUnit } from '@/lib/area-units';
 import { buildPropertyUrl } from '@/lib/propertyCode';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { AIRBNB_OPPORTUNITY_OPTIONS, PROPERTY_CATEGORIES } from '@/types/property';
 
 const PropertyDetail = () => {
   const { propertyCode } = useParams();
@@ -620,7 +621,8 @@ const PropertyDetail = () => {
                       <div className="flex justify-between py-3 border-b border-border">
                         <span className="text-muted-foreground">Property Type</span>
                         <span className="font-medium capitalize">
-                          {property.category.replace(/-/g, ' ')}
+                          {PROPERTY_CATEGORIES.find((category) => category.value === property.category)?.label
+                            || property.category.replace(/-/g, ' ')}
                         </span>
                       </div>
                       {property.furnishingStatus && (
@@ -650,6 +652,69 @@ const PropertyDetail = () => {
                         <span className="font-medium capitalize">{property.postedBy}</span>
                       </div>
                     </div>
+                    {property.category === 'airbnb-investment' && (
+                      <div className="mt-6">
+                        <h3 className="text-lg font-semibold mb-3">Short-Stay Investment Details</h3>
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          {property.airbnbOpportunityType && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Investment Opportunity</span>
+                              <span className="font-medium">
+                                {AIRBNB_OPPORTUNITY_OPTIONS.find(
+                                  (option) => option.value === property.airbnbOpportunityType,
+                                )?.label || property.airbnbOpportunityType}
+                              </span>
+                            </div>
+                          )}
+                          {property.airbnbMonthlyIncome !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">
+                                {property.airbnbOpportunityType === 'operating-airbnb'
+                                  ? 'Current Monthly Airbnb Income'
+                                  : 'Projected Monthly Airbnb Income'}
+                              </span>
+                              <span className="font-medium">
+                                ₹{property.airbnbMonthlyIncome.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          )}
+                          {property.airbnbOccupancyRate !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Average / Projected Occupancy</span>
+                              <span className="font-medium">{property.airbnbOccupancyRate}%</span>
+                            </div>
+                          )}
+                          {property.airbnbNightlyRate !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Average / Projected Nightly Rate</span>
+                              <span className="font-medium">
+                                ₹{property.airbnbNightlyRate.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          )}
+                          {property.airbnbGuestRooms !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Guest Rooms</span>
+                              <span className="font-medium">{property.airbnbGuestRooms}</span>
+                            </div>
+                          )}
+                          {property.airbnbMaxGuests !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Maximum Guest Capacity</span>
+                              <span className="font-medium">{property.airbnbMaxGuests}</span>
+                            </div>
+                          )}
+                          {property.airbnbRenovationBudget !== undefined && (
+                            <div className="flex justify-between py-3 border-b border-border">
+                              <span className="text-muted-foreground">Estimated Renovation Budget</span>
+                              <span className="font-medium">
+                                ₹{property.airbnbRenovationBudget.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -57,6 +57,16 @@ const categories = [
     icon: Home,
   },
   {
+    id: 'airbnb-investment',
+    title: 'Airbnb Investment',
+    subtitle: 'Operating, renovation & conversion opportunities',
+    href: '/properties?categorySlug=airbnb-investment',
+    image: property3,
+    imageSrcSet: `${property3_320} 320w, ${property3_640} 640w`,
+    bgColor: 'bg-orange-50 dark:bg-orange-950/30',
+    icon: Home,
+  },
+  {
     id: 'plot',
     title: 'Plot for Sale',
     subtitle: 'Residential & Commercial Plots',

@@ -119,6 +119,7 @@ const Index = () => {
               {[
                 { label: 'Flats for Sale', href: '/properties?categorySlug=flat-for-sale', icon: '🏢' },
                 { label: 'Houses for Sale', href: '/properties?categorySlug=house-for-sale', icon: '🏠' },
+                { label: 'Airbnb Investment', href: '/properties?categorySlug=airbnb-investment', icon: '🛏️' },
                 { label: 'Plot for Sale', href: '/land/plot', icon: '📐' },
                 { label: 'Land for Developers', href: '/properties?categorySlug=development-land-for-sale', icon: '🏗️' },
                 { label: 'Venture for Marketing', href: '/properties?categorySlug=venture-for-marketing', icon: '🗺️' },

@@ -68,6 +68,11 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/properties?categorySlug=airbnb-investment" className="hover:text-primary-foreground transition-colors">
+                  Airbnb Investment
+                </Link>
+              </li>
+              <li>
                 <Link to="/properties?category=land-for-sale" className="hover:text-primary-foreground transition-colors">
                   Land & Plots
                 </Link>

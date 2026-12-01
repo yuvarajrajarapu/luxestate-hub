@@ -4,9 +4,10 @@ import { X, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
-import { PROPERTY_CATEGORIES } from '@/types/property';
+import { AIRBNB_OPPORTUNITY_OPTIONS } from '@/types/property';
 
 interface PropertyFiltersProps {
+  categorySlug?: string;
   filters: {
     priceRange: [number, number];
     bhkTypes: string[];
@@ -15,12 +16,13 @@ interface PropertyFiltersProps {
     postedBy: string[];
     amenities: string[];
     furnishing: string[];
+    airbnbOpportunityTypes: string[];
   };
   onFilterChange: (filters: PropertyFiltersProps['filters']) => void;
   onClearAll: () => void;
 }
 
-const PropertyFilters = ({ filters, onFilterChange, onClearAll }: PropertyFiltersProps) => {
+const PropertyFilters = ({ categorySlug, filters, onFilterChange, onClearAll }: PropertyFiltersProps) => {
   const [expandedSections, setExpandedSections] = useState<string[]>([
     'price',
     'bhk',
@@ -29,6 +31,7 @@ const PropertyFilters = ({ filters, onFilterChange, onClearAll }: PropertyFilter
     'posted',
     'amenities',
     'furnishing',
+    'investment',
   ]);
 
   const toggleSection = (section: string) => {
@@ -216,6 +219,24 @@ const PropertyFilters = ({ filters, onFilterChange, onClearAll }: PropertyFilter
           category="furnishing"
         />
       </FilterSection>
+
+      {categorySlug === 'airbnb-investment' && (
+        <FilterSection id="investment" title="Investment Opportunity">
+          <div className="space-y-2">
+            {AIRBNB_OPPORTUNITY_OPTIONS.map((option) => (
+              <label key={option.value} className="filter-checkbox">
+                <Checkbox
+                  checked={filters.airbnbOpportunityTypes.includes(option.value)}
+                  onCheckedChange={(checked) =>
+                    handleCheckboxChange('airbnbOpportunityTypes', option.value, checked === true)
+                  }
+                />
+                <span className="text-sm text-foreground">{option.label}</span>
+              </label>
+            ))}
+          </div>
+        </FilterSection>
+      )}
     </motion.div>
   );
 };

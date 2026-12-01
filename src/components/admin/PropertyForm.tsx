@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
-import { collection, addDoc, doc, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, getDoc, Timestamp, deleteField } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -13,7 +13,9 @@ import {
   FurnishingStatus,
   PossessionStatus,
   PostedBy,
+  AirbnbOpportunityType,
   MediaItem,
+  AIRBNB_OPPORTUNITY_OPTIONS,
   PROPERTY_CATEGORIES,
   getCategoryAmenities,
   shouldShowFurnishing,
@@ -62,6 +64,13 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
     description: '',
     category: '' as PropertyCategory,
     landType: undefined as LandType | undefined,
+    airbnbOpportunityType: '' as AirbnbOpportunityType | '',
+    airbnbMonthlyIncome: '',
+    airbnbOccupancyRate: '',
+    airbnbGuestRooms: '',
+    airbnbMaxGuests: '',
+    airbnbNightlyRate: '',
+    airbnbRenovationBudget: '',
     listingType: 'sale' as ListingType,
     price: '',
     priceUnit: getDefaultPriceUnit(),
@@ -143,6 +152,13 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
           description: data.description,
           category: data.category,
           landType: data.landType || undefined,
+          airbnbOpportunityType: data.airbnbOpportunityType || '',
+          airbnbMonthlyIncome: data.airbnbMonthlyIncome?.toString() || '',
+          airbnbOccupancyRate: data.airbnbOccupancyRate?.toString() || '',
+          airbnbGuestRooms: data.airbnbGuestRooms?.toString() || '',
+          airbnbMaxGuests: data.airbnbMaxGuests?.toString() || '',
+          airbnbNightlyRate: data.airbnbNightlyRate?.toString() || '',
+          airbnbRenovationBudget: data.airbnbRenovationBudget?.toString() || '',
           listingType: data.listingType,
           price: data.price.toString(),
           priceUnit: data.priceUnit || getDefaultPriceUnit(data.category),
@@ -285,6 +301,20 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
       return;
     }
 
+    if (formData.category === 'airbnb-investment' && !formData.airbnbOpportunityType) {
+      toast.error('Please select the Airbnb investment opportunity type');
+      return;
+    }
+
+    if (
+      formData.category === 'airbnb-investment' &&
+      formData.airbnbOccupancyRate &&
+      (Number(formData.airbnbOccupancyRate) < 0 || Number(formData.airbnbOccupancyRate) > 100)
+    ) {
+      toast.error('Airbnb occupancy must be between 0 and 100 percent');
+      return;
+    }
+
     if (images.length === 0) {
       toast.error('Please upload at least one image');
       return;
@@ -355,6 +385,37 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
       if (formData.roadWidthFeet) propertyDataRaw.roadWidthFeet = parseFloat(formData.roadWidthFeet);
       if (formData.roadFrontageFeet) propertyDataRaw.roadFrontageFeet = parseFloat(formData.roadFrontageFeet);
       if (formData.ventureType) propertyDataRaw.ventureType = formData.ventureType;
+      const airbnbOptionalFields = [
+        'airbnbMonthlyIncome',
+        'airbnbOccupancyRate',
+        'airbnbGuestRooms',
+        'airbnbMaxGuests',
+        'airbnbNightlyRate',
+        'airbnbRenovationBudget',
+      ];
+      if (formData.category === 'airbnb-investment') {
+        propertyDataRaw.airbnbOpportunityType = formData.airbnbOpportunityType;
+        const airbnbNumberFields: Array<[string, string, 'integer' | 'decimal']> = [
+          ['airbnbMonthlyIncome', formData.airbnbMonthlyIncome, 'decimal'],
+          ['airbnbOccupancyRate', formData.airbnbOccupancyRate, 'decimal'],
+          ['airbnbGuestRooms', formData.airbnbGuestRooms, 'integer'],
+          ['airbnbMaxGuests', formData.airbnbMaxGuests, 'integer'],
+          ['airbnbNightlyRate', formData.airbnbNightlyRate, 'decimal'],
+          ['airbnbRenovationBudget', formData.airbnbRenovationBudget, 'decimal'],
+        ];
+        for (const [field, value, kind] of airbnbNumberFields) {
+          if (value !== '') {
+            propertyDataRaw[field] = kind === 'integer' ? parseInt(value, 10) : parseFloat(value);
+          } else if (mode === 'edit') {
+            propertyDataRaw[field] = deleteField();
+          }
+        }
+      } else if (mode === 'edit') {
+        airbnbOptionalFields.forEach((field) => {
+          propertyDataRaw[field] = deleteField();
+        });
+        propertyDataRaw.airbnbOpportunityType = deleteField();
+      }
 
       let ensuredCode = normalizePropertyCode(propertyCode);
       if (!ensuredCode) {
@@ -472,6 +533,27 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                   </SelectContent>
                 </Select>
               </div>
+
+              {formData.category === 'airbnb-investment' && (
+                <div>
+                  <Label htmlFor="airbnbOpportunityType">Investment Opportunity *</Label>
+                  <Select
+                    value={formData.airbnbOpportunityType}
+                    onValueChange={(value) => handleSelectChange('airbnbOpportunityType', value)}
+                  >
+                    <SelectTrigger className="mt-1.5">
+                      <SelectValue placeholder="Select opportunity type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {AIRBNB_OPPORTUNITY_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               {formData.category === 'land-for-sale' && (
                 <div>
@@ -799,6 +881,114 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ propertyId, mode }) => {
                     <p className="text-xs text-gray-500 mt-1">
                       Enter the value in the selected unit; changing units does not convert it.
                     </p>
+                  </div>
+                </>
+              )}
+
+              {formData.category === 'airbnb-investment' && (
+                <>
+                  <div className="md:col-span-3">
+                    <h3 className="text-md font-medium text-slate-800">
+                      Short-Stay Investment Details
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Share current operating figures or estimates for a renovation or conversion opportunity.
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbMonthlyIncome">
+                      {formData.airbnbOpportunityType === 'operating-airbnb'
+                        ? 'Current Monthly Airbnb Income (₹)'
+                        : 'Estimated Monthly Airbnb Income (₹)'}
+                    </Label>
+                    <Input
+                      id="airbnbMonthlyIncome"
+                      name="airbnbMonthlyIncome"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={formData.airbnbMonthlyIncome}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbOccupancyRate">Average / Projected Occupancy (%)</Label>
+                    <Input
+                      id="airbnbOccupancyRate"
+                      name="airbnbOccupancyRate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={formData.airbnbOccupancyRate}
+                      onChange={handleInputChange}
+                      placeholder="0-100"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbNightlyRate">Average / Projected Nightly Rate (₹)</Label>
+                    <Input
+                      id="airbnbNightlyRate"
+                      name="airbnbNightlyRate"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={formData.airbnbNightlyRate}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbGuestRooms">Guest Rooms</Label>
+                    <Input
+                      id="airbnbGuestRooms"
+                      name="airbnbGuestRooms"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={formData.airbnbGuestRooms}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbMaxGuests">Maximum Guest Capacity</Label>
+                    <Input
+                      id="airbnbMaxGuests"
+                      name="airbnbMaxGuests"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={formData.airbnbMaxGuests}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="airbnbRenovationBudget">Estimated Renovation Budget (₹)</Label>
+                    <Input
+                      id="airbnbRenovationBudget"
+                      name="airbnbRenovationBudget"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={formData.airbnbRenovationBudget}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                      className="mt-1.5"
+                    />
                   </div>
                 </>
               )}
