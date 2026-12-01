@@ -66,6 +66,7 @@ export interface PropertyMetadata {
   ogSiteName: string;
   ogLocale: string;
   ogImage: string;
+  ogImageType?: 'image/jpeg';
   ogImageWidth?: number;
   ogImageHeight?: number;
   ogImageAlt: string;
@@ -312,6 +313,39 @@ function readPrimaryImageFromProperty(property: PropertyRecord): string {
   return '';
 }
 
+function buildSocialImage(imageUrl: string): {
+  url: string;
+  type?: 'image/jpeg';
+  width?: number;
+  height?: number;
+} {
+  const image = new URL(imageUrl);
+  const pathSegments = image.pathname.split('/');
+  const uploadIndex = pathSegments.findIndex(
+    (segment, index) => segment === 'upload' && pathSegments[index - 1] === 'image'
+  );
+
+  if (image.hostname !== 'res.cloudinary.com' || uploadIndex < 0) {
+    return { url: imageUrl };
+  }
+
+  const transform = 'c_fill,w_1200,h_630,q_auto,f_jpg';
+  if (!pathSegments.includes(transform)) {
+    const versionIndex = pathSegments.findIndex(
+      (segment, index) => index > uploadIndex && /^v\d+$/.test(segment)
+    );
+    pathSegments.splice(versionIndex > -1 ? versionIndex : uploadIndex + 1, 0, transform);
+    image.pathname = pathSegments.join('/');
+  }
+
+  return {
+    url: image.toString(),
+    type: 'image/jpeg',
+    width: 1200,
+    height: 630,
+  };
+}
+
 export async function fetchPropertyByCode(code: string): Promise<PropertyRecord | null> {
   const normalizedCode = normalizePropertyCode(code);
   const projectId = process.env.VITE_FIREBASE_PROJECT_ID ?? process.env.FIREBASE_PROJECT_ID ?? 'yuvainfraedge';
@@ -366,7 +400,9 @@ export function buildPropertyMetadata(property: PropertyRecord): PropertyMetadat
   const description = buildPropertyDescription(property);
   const keywords = buildPropertyKeywords(property);
   const primaryImageUrl = readPrimaryImageFromProperty(property);
-  const ogImage = primaryImageUrl || absoluteUrl(`/api/og-image?code=${encodeURIComponent(property.propertyCode)}`);
+  const socialImage = primaryImageUrl
+    ? buildSocialImage(primaryImageUrl)
+    : { url: absoluteUrl(`/api/og-image?code=${encodeURIComponent(property.propertyCode)}`) };
 
   return {
     title,
@@ -382,12 +418,15 @@ export function buildPropertyMetadata(property: PropertyRecord): PropertyMetadat
     ogType: 'article',
     ogSiteName: SITE_NAME,
     ogLocale: SITE_LOCALE,
-    ogImage,
+    ogImage: socialImage.url,
+    ogImageType: socialImage.type,
+    ogImageWidth: socialImage.width,
+    ogImageHeight: socialImage.height,
     ogImageAlt: `${property.title} - ${SITE_NAME}`,
     twitterCard: 'summary_large_image',
     twitterTitle: title,
     twitterDescription: description,
-    twitterImage: ogImage,
+    twitterImage: socialImage.url,
     twitterSite: TWITTER_HANDLE,
     twitterCreator: TWITTER_HANDLE,
     property,
@@ -414,6 +453,8 @@ export function buildPropertyMetaHtml(metadata: PropertyMetadata, appHtml = ''):
     <meta property="og:title" content="${escapeHtml(metadata.title)}" />
     <meta property="og:description" content="${escapeHtml(metadata.description)}" />
     <meta property="og:image" content="${escapeHtml(metadata.ogImage)}" />
+    <meta property="og:image:secure_url" content="${escapeHtml(metadata.ogImage)}" />
+    ${metadata.ogImageType ? `<meta property="og:image:type" content="${metadata.ogImageType}" />` : ''}
     ${metadata.ogImageWidth ? `<meta property="og:image:width" content="${metadata.ogImageWidth}" />` : ''}
     ${metadata.ogImageHeight ? `<meta property="og:image:height" content="${metadata.ogImageHeight}" />` : ''}
     <meta property="og:image:alt" content="${escapeHtml(metadata.ogImageAlt)}" />
