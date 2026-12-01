@@ -20,8 +20,8 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <PageSeo
-        title="UMY Infra | Property for Sale, Rent & Lease in Kakinada"
-        description="Find homes, plots, agricultural land and commercial properties for sale, rent or lease in Kakinada and across India with UMY Infra."
+        title="Real Estate Agents in Kakinada | UMY Infra"
+        description="Looking for real estate agents in Kakinada? UMY Infra helps with buying, selling and renting homes, flats, plots and commercial properties."
         path="/"
       />
       <GoogleOneTap />

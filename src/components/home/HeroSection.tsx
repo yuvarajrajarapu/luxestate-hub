@@ -1,20 +1,10 @@
-import { useEffect, useState } from 'react';
 import FeaturedCityBadge from '@/components/FeaturedCityBadge';
 import { featuredCities } from '@/data/featuredCities';
 import heroBg from '@/assets/hero-bg.jpg';
 
 const HeroSection = () => {
-  const [cityIndex, setCityIndex] = useState(0);
-  const city = featuredCities[cityIndex];
+  const city = featuredCities.find((featuredCity) => featuredCity.name === 'Kakinada') ?? featuredCities[0];
   const imagePriorityAttribute = { fetchpriority: 'high' };
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setCityIndex((index) => (index + 1) % featuredCities.length);
-    }, 3500);
-
-    return () => window.clearInterval(intervalId);
-  }, []);
 
   return (
     <section className="relative min-h-[50vh] md:min-h-[60vh] flex items-center justify-center overflow-hidden">
@@ -43,16 +33,16 @@ const HeroSection = () => {
             <FeaturedCityBadge city={city} variant="hero" className="mb-5" />
           </div>
           <h1 className="text-display text-primary-foreground mb-4">
-            Find Your Perfect Property
+            Real Estate Agents in Kakinada
           </h1>
           <p className="text-lg md:text-xl text-primary-foreground/80 max-w-2xl mx-auto">
-            Explore homes, plots, commercial spaces, and agricultural land across India's prime locations.
+            Buy, sell or rent homes, flats, plots and commercial properties with local guidance from UMY Infra.
           </p>
         </div>
 
         {/* Breadcrumb */}
         <p className="text-primary-foreground/60 mt-6 text-sm">
-          Home / Properties in India
+          Buy · Sell · Rent · Lease in Kakinada
         </p>
       </div>
 

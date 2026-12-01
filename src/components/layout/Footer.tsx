@@ -41,6 +41,11 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/real-estate-agents-kakinada" className="hover:text-primary-foreground transition-colors">
+                  Kakinada Real Estate
+                </Link>
+              </li>
+              <li>
                 <Link to="/properties" className="hover:text-primary-foreground transition-colors">
                   All Properties
                 </Link>

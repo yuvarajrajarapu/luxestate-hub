@@ -9,6 +9,7 @@ const STATIC_PATHS = [
   '/',
   '/properties',
   '/services',
+  '/real-estate-agents-kakinada',
   '/land/plot',
   '/land/agricultural',
   '/land/farm-houses',
