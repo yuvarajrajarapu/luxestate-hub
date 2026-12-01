@@ -295,7 +295,7 @@ export const PropertyDetailsDisplay: React.FC<PropertyDetailsDisplayProps> = ({
       {/* Description */}
       {property.description && (
         <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-          <p className="text-gray-700 leading-relaxed">{property.description}</p>
+          <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{property.description}</p>
         </div>
       )}
 

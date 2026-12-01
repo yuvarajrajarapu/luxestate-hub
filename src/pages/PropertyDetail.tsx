@@ -262,7 +262,7 @@ const PropertyDetail = () => {
       }
     }
 
-    window.open(whatsappShareUrl || ogShareUrl, '_blank');
+    window.open(whatsappShareUrl, '_blank');
   };
 
   const formatDisplayPrice = (price: number, priceUnit: string) => {
@@ -611,7 +611,7 @@ const PropertyDetail = () => {
                 {/* Description */}
                 <div>
                   <h2 className="text-xl font-semibold mb-3">Description</h2>
-                  <p className="text-muted-foreground leading-relaxed">
+                  <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                     {property.description}
                   </p>
                 </div>

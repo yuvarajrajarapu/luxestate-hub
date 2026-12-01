@@ -5,6 +5,7 @@ import type { Property } from '@/types/property';
 import { useShortlist } from '@/hooks/useShortlist';
 import { useToast } from '@/hooks/use-toast';
 import { formatPropertyPrice } from '@/lib/formatPrice';
+import { buildPropertyUrl } from '@/lib/propertyCode';
 import PropertyImage from './PropertyImage';
 
 interface PropertyCardProps {
@@ -69,7 +70,7 @@ const PropertyCard = ({ property }: PropertyCardProps) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const shareUrl = `${window.location.origin}/api/og?code=${shareCode}`;
+    const shareUrl = buildPropertyUrl(shareCode, window.location.origin);
     
     if (navigator.share) {
       try {

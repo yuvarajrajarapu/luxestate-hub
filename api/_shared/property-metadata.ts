@@ -66,8 +66,8 @@ export interface PropertyMetadata {
   ogSiteName: string;
   ogLocale: string;
   ogImage: string;
-  ogImageWidth: number;
-  ogImageHeight: number;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   ogImageAlt: string;
   twitterCard: 'summary_large_image';
   twitterTitle: string;
@@ -298,8 +298,15 @@ function parsePropertyDocument(id: string, fields: Record<string, FirestoreValue
 
 function readPrimaryImageFromProperty(property: PropertyRecord): string {
   for (const image of property.images || []) {
-    if (typeof image === 'string' && image.trim()) return absoluteUrl(image.trim());
-    if (image && typeof image === 'object' && image.url?.trim()) return absoluteUrl(image.url.trim());
+    const imageUrl = typeof image === 'string' ? image : image?.url;
+    if (!imageUrl?.trim()) continue;
+
+    try {
+      const url = new URL(imageUrl.trim(), SITE_URL);
+      if (url.protocol === 'https:') return url.toString();
+    } catch {
+      continue;
+    }
   }
 
   return '';
@@ -355,11 +362,11 @@ export async function fetchPropertyByCode(code: string): Promise<PropertyRecord 
 
 export function buildPropertyMetadata(property: PropertyRecord): PropertyMetadata {
   const canonicalUrl = canonicalizeUrl(`/property/${encodeURIComponent(property.propertyCode)}`);
-  const ogImage = absoluteUrl(`/api/og-image?code=${encodeURIComponent(property.propertyCode)}`);
   const title = buildPropertyTitle(property);
   const description = buildPropertyDescription(property);
   const keywords = buildPropertyKeywords(property);
   const primaryImageUrl = readPrimaryImageFromProperty(property);
+  const ogImage = primaryImageUrl || absoluteUrl(`/api/og-image?code=${encodeURIComponent(property.propertyCode)}`);
 
   return {
     title,
@@ -376,8 +383,6 @@ export function buildPropertyMetadata(property: PropertyRecord): PropertyMetadat
     ogSiteName: SITE_NAME,
     ogLocale: SITE_LOCALE,
     ogImage,
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
     ogImageAlt: `${property.title} - ${SITE_NAME}`,
     twitterCard: 'summary_large_image',
     twitterTitle: title,
@@ -409,8 +414,8 @@ export function buildPropertyMetaHtml(metadata: PropertyMetadata, appHtml = ''):
     <meta property="og:title" content="${escapeHtml(metadata.title)}" />
     <meta property="og:description" content="${escapeHtml(metadata.description)}" />
     <meta property="og:image" content="${escapeHtml(metadata.ogImage)}" />
-    <meta property="og:image:width" content="${metadata.ogImageWidth}" />
-    <meta property="og:image:height" content="${metadata.ogImageHeight}" />
+    ${metadata.ogImageWidth ? `<meta property="og:image:width" content="${metadata.ogImageWidth}" />` : ''}
+    ${metadata.ogImageHeight ? `<meta property="og:image:height" content="${metadata.ogImageHeight}" />` : ''}
     <meta property="og:image:alt" content="${escapeHtml(metadata.ogImageAlt)}" />
     <meta property="og:url" content="${escapeHtml(metadata.ogUrl)}" />
     <meta property="og:site_name" content="${escapeHtml(metadata.ogSiteName)}" />
@@ -437,7 +442,8 @@ export function buildPropertyMetaHtml(metadata: PropertyMetadata, appHtml = ''):
   </head>
   <body>
     <div id="root">${appHtml}</div>
-    <script type="module" src="/src/main.tsx"></script>
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script type="module" src="/assets/app.js"></script>
   </body>
 </html>`;
 }

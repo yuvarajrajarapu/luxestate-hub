@@ -97,9 +97,12 @@ export default defineConfig(({ mode }) => {
         // Client build: full manual chunking for optimal code splitting
         output: {
           manualChunks: getManualChunk,
-          entryFileNames: 'assets/[name]-[hash].js',
+          entryFileNames: 'assets/app.js',
           chunkFileNames: 'assets/[name]-[hash].js',
-          assetFileNames: 'assets/[name]-[hash].[ext]',
+          assetFileNames: (assetInfo) =>
+            assetInfo.name?.endsWith('.css')
+              ? 'assets/app.css'
+              : 'assets/[name]-[hash].[ext]',
         },
       },
       
