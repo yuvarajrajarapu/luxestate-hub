@@ -17,6 +17,7 @@ import {
   CheckCircle,
   XCircle,
   Star,
+  MessageSquare,
 } from 'lucide-react';
 import {
   collection,
@@ -253,8 +254,14 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-slate-600">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <Button variant="outline" size="sm" asChild className="gap-2">
+                <Link to="/admin/dashboard/enquiries">
+                  <MessageSquare className="w-4 h-4" />
+                  <span className="hidden sm:inline">Enquiries</span>
+                </Link>
+              </Button>
+              <span className="hidden text-sm text-slate-600 md:inline">
                 Welcome, {userData?.username || 'Admin'}
               </span>
               <Button

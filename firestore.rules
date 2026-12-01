@@ -87,6 +87,15 @@ service cloud.firestore {
         shortlistId == request.auth.uid + '_' + resource.data.propertyId;
     }
 
+    // Private records are accessed through server-side APIs only.
+    match /customerEnquiries/{enquiryId} {
+      allow read, write: if false;
+    }
+
+    match /enquiryRateLimits/{recordId} {
+      allow read, write: if false;
+    }
+
     // Metadata / counters (e.g., property code counters)
     match /metadata/{docId} {
       allow read, write: if isAdmin();

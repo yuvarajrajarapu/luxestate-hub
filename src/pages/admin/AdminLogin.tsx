@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Lock, Mail, Shield, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,13 +20,23 @@ const AdminLogin: React.FC = () => {
   const [error, setError] = useState('');
   const { signIn, signInWithGoogleForAdmin, user, isAdmin, loading, checkingAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnLocation = (location.state as {
+    from?: { pathname?: unknown; search?: unknown; hash?: unknown };
+  } | null)?.from;
+  const requestedPath = typeof returnLocation?.pathname === 'string'
+    ? returnLocation.pathname
+    : '';
+  const destination = requestedPath.startsWith('/admin/') && !requestedPath.startsWith('//')
+    ? `${requestedPath}${typeof returnLocation?.search === 'string' ? returnLocation.search : ''}${typeof returnLocation?.hash === 'string' ? returnLocation.hash : ''}`
+    : '/admin/dashboard';
 
   // Redirect if already logged in as admin
   useEffect(() => {
     if (!loading && !checkingAdmin && user && isAdmin) {
-      navigate('/admin/dashboard', { replace: true });
+      navigate(destination, { replace: true });
     }
-  }, [user, isAdmin, loading, checkingAdmin, navigate]);
+  }, [user, isAdmin, loading, checkingAdmin, navigate, destination]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +52,7 @@ const AdminLogin: React.FC = () => {
       
       if (userData?.role === 'admin') {
         toast.success('Welcome back, Admin!');
-        navigate('/admin/dashboard');
+        navigate(destination);
       } else {
         // User is authenticated but not admin - log them out immediately
         await logout();
@@ -67,7 +77,7 @@ const AdminLogin: React.FC = () => {
     try {
       await signInWithGoogleForAdmin();
       toast.success('Welcome back, Admin!');
-      navigate('/admin/dashboard', { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       const popupClosed =
         typeof error === 'object' &&

@@ -20,6 +20,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminEnquiries = lazy(() => import("./pages/admin/AdminEnquiries"));
 const AdminPropertyNew = lazy(() => import("./pages/admin/AdminPropertyNew"));
 const AdminPropertyEdit = lazy(() => import("./pages/admin/AdminPropertyEdit"));
 const LandPlot = lazy(() => import("./pages/land/LandPlot"));
@@ -71,6 +72,7 @@ export const AppContent = () => {
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminLogin />} />
                 <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                <Route path="/admin/dashboard/enquiries" element={<AdminRoute><AdminEnquiries /></AdminRoute>} />
                 <Route path="/admin/property/new" element={<AdminRoute><AdminPropertyNew /></AdminRoute>} />
                 <Route path="/admin/property/:id/edit" element={<AdminRoute><AdminPropertyEdit /></AdminRoute>} />
                 <Route path="*" element={<NotFound />} />

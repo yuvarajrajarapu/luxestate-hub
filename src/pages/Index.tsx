@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import GoogleOneTap from '@/components/auth/GoogleOneTap';
 import PageSeo from '@/components/seo/PageSeo';
+import CustomerEnquirySection from '@/components/home/CustomerEnquirySection';
 
 const PropertyCard = lazy(() => import('@/components/property/PropertyCard'));
 
@@ -79,6 +80,8 @@ const Index = () => {
             )}
           </div>
         </section>
+
+        <CustomerEnquirySection />
 
         {/* Stats Section */}
         <section className="py-16 bg-primary text-primary-foreground">
