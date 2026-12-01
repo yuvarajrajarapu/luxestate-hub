@@ -95,6 +95,16 @@ async function getEnquiry(request: Request, adminUid: string): Promise<Response>
   });
 }
 
+async function getNewEnquiryCount(): Promise<Response> {
+  const { db } = getAdminServices();
+  const snapshot = await db
+    .collection('customerEnquiries')
+    .where('status', '==', 'new')
+    .count()
+    .get();
+  return jsonResponse({ newCount: snapshot.data().count });
+}
+
 async function updateEnquiry(request: Request, adminUid: string): Promise<Response> {
   const body = await readJsonBody<{
     id?: unknown;
@@ -141,7 +151,11 @@ async function handler(request: Request): Promise<Response> {
   try {
     const admin = await requireAdmin(request);
 
-    if (request.method === 'GET') return await getEnquiry(request, admin.uid);
+    if (request.method === 'GET') {
+      const url = new URL(request.url);
+      if (url.searchParams.get('summary') === '1') return await getNewEnquiryCount();
+      return await getEnquiry(request, admin.uid);
+    }
     if (request.method === 'PATCH') return await updateEnquiry(request, admin.uid);
     return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'GET, PATCH' });
   } catch (error) {

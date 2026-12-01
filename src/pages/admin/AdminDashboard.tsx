@@ -75,12 +75,13 @@ const AdminDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [newEnquiryCount, setNewEnquiryCount] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [propertyToDelete, setPropertyToDelete] = useState<string | null>(null);
-  const { logout, userData } = useAuth();
+  const { logout, user, userData } = useAuth();
   const navigate = useNavigate();
   const lastVisibleDoc = useRef<QueryDocumentSnapshot | null>(null);
   const loadingMoreRef = useRef(false);
@@ -88,6 +89,42 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     void fetchProperties(true);
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    let active = true;
+    const fetchNewEnquiryCount = async () => {
+      try {
+        const response = await fetch('/api/admin/enquiries?summary=1', {
+          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        });
+        const result = await response.json() as { newCount?: unknown; error?: string };
+        if (!response.ok) {
+          throw new Error(result.error || 'Could not load new enquiry count.');
+        }
+        if (!Number.isSafeInteger(result.newCount) || Number(result.newCount) < 0) {
+          throw new Error('The server returned an invalid new enquiry count.');
+        }
+        if (active) setNewEnquiryCount(Number(result.newCount));
+      } catch (error) {
+        if (active) console.error('Error fetching new enquiry count:', error);
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void fetchNewEnquiryCount();
+    };
+    void fetchNewEnquiryCount();
+    const timer = window.setInterval(() => void fetchNewEnquiryCount(), 60_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [user]);
 
   useEffect(() => {
     filterProperties();
@@ -256,9 +293,22 @@ const AdminDashboard: React.FC = () => {
 
             <div className="flex items-center gap-2 sm:gap-4">
               <Button variant="outline" size="sm" asChild className="gap-2">
-                <Link to="/admin/dashboard/enquiries">
+                <Link
+                  to="/admin/dashboard/enquiries"
+                  aria-label={newEnquiryCount
+                    ? `Enquiries, ${newEnquiryCount} new`
+                    : 'Enquiries'}
+                >
                   <MessageSquare className="w-4 h-4" />
                   <span className="hidden sm:inline">Enquiries</span>
+                  {newEnquiryCount !== null && newEnquiryCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-none text-white"
+                    >
+                      {newEnquiryCount}
+                    </span>
+                  )}
                 </Link>
               </Button>
               <span className="hidden text-sm text-slate-600 md:inline">
