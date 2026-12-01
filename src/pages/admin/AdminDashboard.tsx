@@ -243,6 +243,70 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
+  const renderPropertyActions = (property: Property) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Actions for ${property.title}`}
+          className="shrink-0"
+        >
+          <MoreVertical className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link
+            to={`/property/${property.propertyCode || property.id}`}
+            className="flex items-center gap-2"
+          >
+            <Eye className="w-4 h-4" />
+            View
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to={`/admin/property/${property.id}/edit`}
+            className="flex items-center gap-2"
+          >
+            <Edit className="w-4 h-4" />
+            Edit
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => toggleFeatured(property.id, property.isFeatured)}>
+          <Star className="w-4 h-4 mr-2" />
+          {property.isFeatured ? 'Remove Featured' : 'Mark Featured'}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => toggleSoldOut(property.id, property.isSoldOut)}>
+          {property.isSoldOut ? (
+            <>
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Mark Available
+            </>
+          ) : (
+            <>
+              <XCircle className="w-4 h-4 mr-2" />
+              Mark Sold Out
+            </>
+          )}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="text-red-600 focus:text-red-600"
+          onClick={() => {
+            setPropertyToDelete(property.id);
+            setDeleteDialogOpen(true);
+          }}
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   const handleLogout = async () => {
     await logout();
     navigate('/admin');
@@ -279,20 +343,22 @@ const AdminDashboard: React.FC = () => {
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex min-h-16 items-center justify-between gap-2 py-2">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center">
                 <Building2 className="w-5 h-5 text-white" />
               </div>
-              <div>
-                <h1 className="font-semibold text-slate-900">Admin Dashboard</h1>
-                <p className="text-xs text-slate-500">UMY Infra</p>
+              <div className="min-w-0">
+                <h1 className="whitespace-nowrap text-sm font-semibold text-slate-900 sm:text-base">
+                  Admin Dashboard
+                </h1>
+                <p className="hidden text-xs text-slate-500 sm:block">UMY Infra</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-4">
-              <Button variant="outline" size="sm" asChild className="gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+              <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-2 sm:gap-2 sm:px-3">
                 <Link
                   to="/admin/dashboard/enquiries"
                   aria-label={newEnquiryCount
@@ -318,36 +384,37 @@ const AdminDashboard: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={handleLogout}
-                className="gap-2"
+                aria-label="Logout"
+                className="h-9 w-9 gap-2 p-0 sm:w-auto sm:px-3"
               >
                 <LogOut className="w-4 h-4" />
-                Logout
+                <span className="hidden sm:inline">Logout</span>
               </Button>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-3 py-5 sm:px-6 md:py-8 lg:px-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-3 mb-6 sm:gap-4 md:mb-8 lg:grid-cols-4">
           {stats.map((stat, index) => (
             <motion.div
               key={stat.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100"
+              className="bg-white rounded-2xl border border-slate-100 p-3 shadow-sm sm:p-6"
             >
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 sm:gap-4">
                 <div
-                  className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}
+                  className={`h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center sm:h-12 sm:w-12`}
                 >
-                  <stat.icon className="w-6 h-6 text-white" />
+                  <stat.icon className="h-5 w-5 text-white sm:h-6 sm:w-6" />
                 </div>
-                <div>
-                  <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
-                  <p className="text-sm text-slate-500">{stat.label}</p>
+                <div className="min-w-0">
+                  <p className="text-xl font-bold text-slate-900 sm:text-2xl">{stat.value}</p>
+                  <p className="text-xs leading-tight text-slate-500 sm:text-sm">{stat.label}</p>
                 </div>
               </div>
             </motion.div>
@@ -355,8 +422,8 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Actions Bar */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="relative flex-1">
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:flex sm:flex-row sm:gap-4">
+          <div className="relative col-span-2 min-w-0 flex-1 sm:col-span-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <Input
               placeholder="Search loaded properties..."
@@ -383,7 +450,7 @@ const AdminDashboard: React.FC = () => {
 
           <Button
             asChild
-            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 gap-2"
+            className="w-full gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 sm:w-auto"
           >
             <Link to="/admin/property/new">
               <Plus className="w-5 h-5" />
@@ -422,7 +489,75 @@ const AdminDashboard: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="space-y-3 p-3 md:hidden">
+                {filteredProperties.map((property, index) => (
+                  <motion.article
+                    key={property.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: index * 0.05 }}
+                    className="rounded-xl border border-slate-100 bg-white p-3"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                        {property.images[0] ? (
+                          <img
+                            src={getOptimizedUrl(property.images[0].url, {
+                              width: 100,
+                              height: 100,
+                            })}
+                            alt={property.title}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-slate-400">
+                            <Building2 className="h-6 w-6" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1">
+                          <div className="min-w-0">
+                            <p className="line-clamp-2 break-words text-sm font-semibold text-slate-900">
+                              {property.title}
+                            </p>
+                            <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                              {property.location}, {property.city}
+                            </p>
+                          </div>
+                          {renderPropertyActions(property)}
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Badge variant="secondary" className="font-normal">
+                            {PROPERTY_CATEGORIES.find((c) => c.value === property.category)
+                              ?.label || property.category}
+                          </Badge>
+                          <p className="text-sm font-semibold text-slate-900">
+                            {formatPropertyPrice(property.price, property.priceUnit)}
+                          </p>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {property.isFeatured && (
+                            <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100">
+                              Featured
+                            </Badge>
+                          )}
+                          {property.isSoldOut ? (
+                            <Badge variant="destructive">Sold Out</Badge>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                              Active
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.article>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
               <table className="w-full">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-100">
@@ -508,76 +643,14 @@ const AdminDashboard: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild>
-                              <Link
-                                to={`/property/${property.propertyCode || property.id}`}
-                                className="flex items-center gap-2"
-                              >
-                                <Eye className="w-4 h-4" />
-                                View
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link
-                                to={`/admin/property/${property.id}/edit`}
-                                className="flex items-center gap-2"
-                              >
-                                <Edit className="w-4 h-4" />
-                                Edit
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() =>
-                                toggleFeatured(property.id, property.isFeatured)
-                              }
-                            >
-                              <Star className="w-4 h-4 mr-2" />
-                              {property.isFeatured ? 'Remove Featured' : 'Mark Featured'}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() =>
-                                toggleSoldOut(property.id, property.isSoldOut)
-                              }
-                            >
-                              {property.isSoldOut ? (
-                                <>
-                                  <CheckCircle className="w-4 h-4 mr-2" />
-                                  Mark Available
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="w-4 h-4 mr-2" />
-                                  Mark Sold Out
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-red-600 focus:text-red-600"
-                              onClick={() => {
-                                setPropertyToDelete(property.id);
-                                setDeleteDialogOpen(true);
-                              }}
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {renderPropertyActions(property)}
                       </td>
                     </motion.tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </div>
         {fetchError && properties.length > 0 && (
